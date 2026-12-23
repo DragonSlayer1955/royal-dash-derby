@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Royal Dash Derby</title>
+<!-- (the game's icon, and what a phone needs to put it on the home screen like an app) -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#0b1d39">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dash Derby">
 <meta name="claude:search" content="An animated mockup of a mass horse race for a word-puzzle game: fifty small horses on a dirt track move to new positions after each race day, by their players' puzzle averages. Tap a horse to enlarge it with its place and average; a gold pointer marks your own horse. A big-screen view adds name tags on the top ten and a leaderboard.">
 <style>
 :root{--olive:#7d8a3f;--gold:#e0a72a;--cream:#f5efd6;--ink:#2a2410;--green:#1a5c1a}
@@ -252,7 +260,10 @@ body:not([data-view=race]) #pgRace{position:fixed;left:0;top:0;width:100%;height
 .frList li{display:flex;align-items:center;gap:8px}.frList span{flex:1;font-size:14px}.frList small{display:block;color:#d8c99a;font-size:12px}
 .frList button{font:700 12px Georgia,serif;padding:5px 10px;border-radius:10px;border:2px solid var(--gold);background:var(--cream);color:var(--green);cursor:pointer}
 .joinRow{display:flex;gap:6px}.joinRow input{flex:1;min-width:0;font:14px Georgia,serif;padding:7px 10px;border-radius:10px;border:2px solid var(--gold)}
-.fm [hidden],#pgWelcome [hidden]{display:none!important}
+.fm [hidden],#pgWelcome [hidden],#installBar[hidden]{display:none!important}
+#installBar{display:flex;align-items:center;gap:10px;background:#0b1d39;border:3px solid var(--gold);border-radius:12px;padding:8px 10px;color:#ffd21f;font:700 14px Georgia,serif;margin:0 0 12px}
+#installBar img{width:44px;height:44px;border-radius:10px}#installBar span{flex:1}
+#installBar .ibX{background:none;border:0;color:#e8dcb6;font-size:22px;cursor:pointer;padding:0 4px}
 .fm{background:var(--cream);border:3px solid var(--gold);border-radius:12px;padding:12px 14px;color:#2b1a0d;display:grid;gap:12px;max-width:560px}
 .fm label{display:grid;gap:4px;font:700 14px Georgia,serif;color:var(--green)}
 .fm input[type=text],.fm input[type=email],.fm input[type=date],.fm input[type=number]{font:15px Georgia,serif;padding:8px 10px;border-radius:10px;border:2px solid var(--gold);background:#fff}
@@ -404,6 +415,7 @@ body.big.ph #rpL3 #pzBack{height:22px;padding:0 6px;font-size:10px;border-radius
 <nav id="tabs" role="tablist"><span class="tbLogo">ROYAL DASH DERBY</span>
   <button role="tab" class="tb" data-go="races" id="tabRaces">My Races</button><button role="tab" class="tb" data-go="stable" id="tabStable">My Stable</button></nav>
 <main id="pgRaces" class="pg"><div class="pgIn">
+  <div id="installBar" hidden><img src="icons/icon-192.png" alt=""><span>Put Royal Dash Derby on your phone's home screen, like an app.</span><button class="pbtn" id="installBtn">Add to Home Screen</button><button class="ibX" id="installX" aria-label="Not now">×</button></div>
   <h2 class="pgH">Your Races Today</h2>
   <ul id="todayList" class="rcList"></ul>
   <p id="lenRow" class="lenRow testOnly">Mockup · try the race at another length: <button data-days="7">1 week</button><button data-days="14">2 weeks</button><button data-days="21">3 weeks</button><button data-days="30">1 month</button> &nbsp;·&nbsp; field: <button data-horses="50">50 horses</button><button data-horses="25">25 horses</button><button data-even="1">Even-field test</button></p>
@@ -4615,6 +4627,15 @@ window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow)
   else if(m.type === 'wd-namecheck'){ /* (every name is fine here for now) */ }
   else if(m.type === 'wd-nav' && m.to === 'race'){ openRace(Math.max(1, day)); } });
 })();
+
+// ---------- ON THE HOME SCREEN: where the phone allows it, a bar on My Races offers to install the game with its icon ----------
+if('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+{ let ask = null; const bar = document.getElementById('installBar');
+  const dismissed = () => { try{ return localStorage.getItem('rdd_noinstall') === '1'; }catch(e){ return false; } };
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; if(!dismissed()) bar.hidden = false; });
+  document.getElementById('installBtn').onclick = async () => { if(!ask) return; ask.prompt(); try{ await ask.userChoice; }catch(e){} ask = null; bar.hidden = true; };
+  document.getElementById('installX').onclick = () => { bar.hidden = true; try{ localStorage.setItem('rdd_noinstall', '1'); }catch(e){} };
+  window.addEventListener('appinstalled', () => { bar.hidden = true; }); }
 </script>
 </body>
 </html>
