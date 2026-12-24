@@ -24,8 +24,15 @@ h1{margin:0;text-align:center;color:#fff8de;font-size:clamp(28px,6vw,52px);lette
 .panel{background:#8a5a2e;border:4px solid var(--gold);border-radius:10px;padding:8px}
 #trackWrap{position:relative;border-radius:6px;overflow:hidden;border:3px solid #5a3a1a;background:#9a6a38}
 #track{display:block;width:100%;touch-action:pan-y;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#splash{position:fixed;inset:0;z-index:9999;background:#0b1d39;display:flex;align-items:center;justify-content:center;transition:opacity .45s}
-#splash img{width:min(56vw,56vh);height:auto;border-radius:22%;animation:spGrow 4s ease-out forwards;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+#splash{position:fixed;inset:0;z-index:9999;background:#0b1d39;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .45s}
+/* (phones: a small orange "loading" under the horse, with four dots that light up in turn) */
+.spLoad{display:none;margin-top:26px;font:700 15px Georgia,serif;letter-spacing:.12em;color:#f28c28;text-align:center}
+.spDots{display:flex;gap:7px;justify-content:center;margin-top:6px}
+.spDots i{width:6px;height:6px;border-radius:50%;background:#f28c28;opacity:.4;animation:spDot 1.2s infinite}
+.spDots i:nth-child(2){animation-delay:.3s}.spDots i:nth-child(3){animation-delay:.6s}.spDots i:nth-child(4){animation-delay:.9s}
+@keyframes spDot{0%,60%,100%{opacity:.4}30%{opacity:1}}
+@media (orientation:portrait) and (max-width:600px){.spLoad{display:block}}
+#splash img{width:min(100vw,100vh);height:min(100vw,100vh);object-fit:contain}
 @keyframes spGrow{from{transform:scale(.55)}to{transform:scale(1)}}
 #splash.out{opacity:0;pointer-events:none}
 .rcNew{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:#5a4a20;margin-top:2px}
@@ -431,7 +438,7 @@ body.big.ph #rpL3 #pzBack{height:22px;padding:0 6px;font-size:10px;border-radius
 </style>
 </head>
 <body data-view="races">
-<div id="splash" aria-label="Royal Dash Derby"><img src="icons/icon-512.png" alt="Royal Dash Derby"></div>
+<div id="splash" aria-label="Royal Dash Derby"><img src="icons/icon-512.png" alt="Royal Dash Derby"><div class="spLoad" aria-hidden="true">loading<div class="spDots"><i></i><i></i><i></i><i></i></div></div></div>
 <!-- THE TABS: My Races (your races today, your club, friends' clubs, a new club) and My Stable (later) -->
 <nav id="tabs" role="tablist"><span class="tbLogo">ROYAL DASH DERBY</span>
   <button role="tab" class="tb" data-go="races" id="tabRaces"><span class="tL">My Races</span><span class="tS">Races</span></button><button role="tab" class="tb" data-go="stable" id="tabStable"><span class="tL">My Stable</span><span class="tS">Stable</span></button><button role="tab" class="tb" data-go="replay" id="tabReplay">Replay</button><button role="tab" class="tb" data-go="help" id="tabHelp"><span class="tL">How to Play</span><span class="tS">Playbook</span></button></nav>
@@ -3922,7 +3929,7 @@ function drawStallRow(i, front, ground, top, S, D, gap, h, cols, sw){
     // the number board over the front door: plain white, black number
     const bw = Math.max(7, 19 * S), bh = Math.max(5, 14 * S), bx = gx + D - bw - pw * 1.2, by = top + pw * 1.1;
     if(sw < .99){ ctx.globalAlpha = 1 - sw * .6; ctx.fillStyle = '#ffffff'; rr(bx, by, bw, bh, Math.max(1, 2 * S)); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = Math.max(.5, .7 * S); rr(bx, by, bw, bh, Math.max(1, 2 * S)); ctx.stroke();
-      ctx.fillStyle = '#111'; ctx.font = '700 ' + Math.max(5, Math.round(11 * S)) + 'px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(num, bx + bw / 2, by + bh / 2 + .5); ctx.globalAlpha = 1; }
+      ctx.save(); ctx.fillStyle = '#111'; ctx.font = '700 ' + Math.max(5, Math.round(11 * S)) + 'px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(num, bx + bw / 2, by + bh / 2 + .5); ctx.restore(); ctx.globalAlpha = 1; }   /* (save/restore: the centred text mustn't carry over to other labels) */
     // the doors at both ends: shut, V-braced across the opening; open, swung out (the front ones forward, the back ones
     // backward), seen nearly edge-on
     const dt = by + bh + pw * .4;
@@ -4264,15 +4271,19 @@ function drawFlags(spot, st, now){
   ctx.restore();
 }
 function drawTag(p, r, nose, top){   // (mouse or finger over a horse) its name, and its jockey and place, big
-  const fs = Math.round(geo.fs * (W < 560 ? 2.2 : 3)), fs2 = Math.round(fs * .78);
+  /* (a quarter bigger than the track's flags, on each kind of screen: phone 11, computer 14, big screen 18) */
+  const PHt = document.body.classList.contains('ph'), BIGt = document.body.classList.contains('big');
+  const fs = Math.round((PHt ? 11 : BIGt ? 18 : 14) * 1.25), fs2 = Math.round((PHt ? 9 : BIGt ? 14 : 11) * 1.25);
   ctx.save();
+  /* (drawn on the screen itself, not the zoomed track: the same size whatever the zoom, and kept inside the screen) */
+  { const [tx, ty] = zoomT(), z = zoomNow; nose = tx + nose * z; top = ty + top * z; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
   const t1 = p.horse, t2 = p.player + (r ? '  ·  ' + (r.tied ? 'T' : '') + r.place + ordSuf(r.place) : '');
   ctx.font = '700 ' + fs + 'px Georgia,serif'; const w1 = ctx.measureText(t1).width; ctx.font = 'italic 600 ' + fs2 + 'px Georgia,serif'; const w2 = ctx.measureText(t2).width;
-  const w = Math.max(w1, w2) + 20, hh = fs + fs2 + 16, x = Math.max(2, Math.min(W - w - 2, nose - w + 8)), y = Math.max(2, top - hh - 4);
-  ctx.globalAlpha = .94; ctx.fillStyle = 'rgba(24,14,4,.88)'; rr(x, y, w, hh, 7); ctx.fill();
-  ctx.fillStyle = p.col.jersey; ctx.fillRect(x, y, 6, hh);
-  ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.fillStyle = '#fff6d8'; ctx.font = '700 ' + fs + 'px Georgia,serif'; ctx.fillText(t1, x + 12, y + 6);
-  ctx.fillStyle = '#f0d27a'; ctx.font = 'italic 600 ' + fs2 + 'px Georgia,serif'; ctx.fillText(t2, x + 12, y + 9 + fs);
+  const pd = Math.round(fs * .45), w = Math.max(w1, w2) + pd * 2 + 6, hh = fs + fs2 + pd * 1.6, x = Math.max(2, Math.min(W - w - 2, nose - w + 8)), y = Math.max(2, top - hh - 4);
+  ctx.globalAlpha = .94; ctx.fillStyle = 'rgba(24,14,4,.88)'; rr(x, y, w, hh, Math.round(fs * .35)); ctx.fill();
+  ctx.fillStyle = p.col.jersey; ctx.fillRect(x, y, Math.max(3, Math.round(fs * .25)), hh);
+  ctx.globalAlpha = 1; ctx.textBaseline = 'top'; ctx.textAlign = 'left'; ctx.fillStyle = '#fff6d8'; ctx.font = '700 ' + fs + 'px Georgia,serif'; ctx.fillText(t1, x + pd + 6, y + pd * .6);
+  ctx.fillStyle = '#f0d27a'; ctx.font = 'italic 600 ' + fs2 + 'px Georgia,serif'; ctx.fillText(t2, x + pd + 6, y + pd * .6 + fs * 1.1);
   ctx.restore();
 }
 function ordSuf(n){ const t = n % 100; return t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'; }
@@ -4931,7 +4942,7 @@ window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow)
 { const sp = document.getElementById('splash'); let skip = /open|join=|days=|horses=|even=/.test(location.hash);
   try{ if(sessionStorage.getItem('rdd_nosplash')){ skip = true; sessionStorage.removeItem('rdd_nosplash'); } }catch(e){}
   if(sp){ if(skip) sp.remove();
-    else { const t0 = Date.now(), go = () => { if(!window.__rddReady || Date.now() - t0 < 4000) return setTimeout(go, 100);
+    else { const t0 = Date.now(), go = () => { if(!window.__rddReady || Date.now() - t0 < 5000) return setTimeout(go, 100);
         sp.classList.add('out'); setTimeout(() => sp.remove(), 450);
         const r = RACES[0]; if(document.body.dataset.view === 'races' && r && r.play) startPuzzle(r); };
       go(); } } }
