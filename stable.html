@@ -392,12 +392,17 @@ header h1.sg-lights.hasOrn{padding-left:2.2em!important;padding-right:2.2em!impo
 #gtPick[hidden]{display:none}
 .gtCard{max-width:420px}
 .hnSub.warn{color:#b3261e;font-weight:700}
-.gtWrap{display:flex;align-items:center;gap:10px;justify-content:center}
+.gtWrap{display:flex;align-items:flex-end;gap:14px;justify-content:center}
+.gtDoors{align-self:center}
 .gtGrid{display:grid;grid-template-columns:repeat(2,64px);gap:3px;background:#2f7a3c;padding:6px;border-radius:6px;border:3px solid #1d5c25}
+.gtGrid.g25{grid-template-columns:64px}
+.gtCol{display:flex;flex-direction:column;align-items:center;gap:4px}
+.gtHead{font:700 13px var(--body);color:#1d5c25}
 .gtStall{height:24px;border:1px solid #1d5c25;border-radius:3px;background:#fff;color:#2b1a0d;font:700 13px Georgia,serif;cursor:pointer;padding:0}
 .gtStall:hover:not(:disabled){background:#eef5e4}
 .gtStall.mine{background:#ffd21f;border-color:#7a5200;color:#2b1a0d;box-shadow:0 0 0 2px #7a5200 inset}
 .gtStall.taken{background:#b9b5ab;color:#6e6a60;cursor:not-allowed}
+.gtStall.mine:hover{background:#ffd21f}
 .gtDoors{writing-mode:vertical-rl;font:700 13px var(--body);color:#1d5c25;letter-spacing:.06em}
 #hnPick{position:fixed;inset:0;z-index:300;background:rgba(10,6,2,.6);display:flex;align-items:center;justify-content:center;padding:12px}
 #hnPick[hidden]{display:none}
@@ -998,27 +1003,35 @@ function openNamePick(){ let pk = document.getElementById('hnPick');
     return '<button type="button" class="hnName' + (n === mine ? ' mine' : '') + (taken ? ' taken' : '') + '" data-n="' + n + '"' + (taken ? ' disabled title="Already chosen by another player"' : '') + '>' + n + '</button>'; }).join('');
   pk.hidden = false; }
 window.addEventListener('message', e => { const m = e.data || {}; if(m.type === 'rdd-taken' && Array.isArray(m.names)) m.names.forEach(n => TAKEN.add(n)); });
-// ---- THE STARTING GATE: 50 stalls, two deep. Seen from above, the doors are on the right: stalls 1 to 25 down the
-// front (right) column, 26 to 50 down the back (left) column. A stall another player has chosen is greyed out; your own
-// is green. Tap your stall again to give it up, then choose another.
-let GATE = { taken: [], mine: null };   // (stall numbers 0-49, from the race page)
+// ---- THE STARTING GATES, side by side: on the left the 25-stall gate (one row of stalls, for races of 25 horses), on
+// the right the 50-stall gate (two deep: 1 to 25 down the front, 26 to 50 down the back). Seen from above, the doors are
+// on the right. Each has its own choice. A stall another player in this race has chosen is greyed out; yours is gold.
+// Tap your stall again to give it up, then choose another.
+let GATE = { taken: [], n: 50, mine: { 25: null, 50: null } };   // (stall numbers 0-49; taken: in the race on the race page, of n horses)
 function openGatePick(){ let gp = document.getElementById('gtPick');
   if(!gp){ gp = document.createElement('div'); gp.id = 'gtPick'; gp.innerHTML = '<div class="hnCard gtCard" role="dialog" aria-modal="true" aria-labelledby="gtTitle"><button type="button" class="hnX" aria-label="Close">&times;</button>' +
-      '<h2 id="gtTitle">Choose your starting gate position</h2><p class="hnSub" id="gtSub"></p><div class="gtWrap"><div class="gtGrid"></div><div class="gtDoors">Doors open this way &#9654;</div></div></div>';
+      '<h2 id="gtTitle">Choose your starting gate position</h2><p class="hnSub" id="gtSub"></p><div class="gtWrap">' +
+      '<div class="gtCol"><div class="gtHead">25-horse races</div><div class="gtGrid g25" data-n="25"></div></div>' +
+      '<div class="gtCol"><div class="gtHead">50-horse races</div><div class="gtGrid g50" data-n="50"></div></div>' +
+      '<div class="gtDoors">Doors open this way &#9654;</div></div></div>';
     document.body.appendChild(gp);
     gp.addEventListener('click', e => { if(e.target === gp || e.target.closest('.hnX')){ gp.hidden = true; return; }
-      const b = e.target.closest('.gtStall'); if(!b || b.disabled) return; const k = +b.dataset.k;
-      if(GATE.mine === k) GATE.mine = null;   // (tapped again: given up)
-      else if(GATE.mine != null){ const s = document.getElementById('gtSub'); s.textContent = 'Tap your green stall first to give it up, then choose another.'; s.classList.add('warn'); return; }
-      else GATE.mine = k;
-      toGame({ type: 'rdd-gatepick', stall: GATE.mine }); drawGatePick(); }); }
+      const b = e.target.closest('.gtStall'); if(!b || b.disabled) return; const k = +b.dataset.k, n = +b.closest('.gtGrid').dataset.n;
+      if(GATE.mine[n] === k) GATE.mine[n] = null;   // (tapped again: given up)
+      else if(GATE.mine[n] != null){ const s = document.getElementById('gtSub'); s.textContent = 'Tap your gold stall in that gate first to give it up, then choose another.'; s.classList.add('warn'); return; }
+      else GATE.mine[n] = k;
+      toGame({ type: 'rdd-gatepick', stall: GATE.mine[n], n }); drawGatePick(); }); }
   drawGatePick(); gp.hidden = false; }
-function drawGatePick(){ const g = document.querySelector('#gtPick .gtGrid'); if(!g) return; const s = document.getElementById('gtSub'); s.classList.remove('warn');
-  s.textContent = GATE.mine == null ? 'Tap a stall to choose it. Grey stalls are taken.' : 'Your horse starts from stall ' + (GATE.mine + 1) + '. Tap it again to give it up.';
-  let h = ''; for(let r = 0; r < 25; r++) [25 + r, r].forEach(k => { const mine = GATE.mine === k, taken = !mine && GATE.taken.includes(k);
-    h += '<button type="button" class="gtStall' + (mine ? ' mine' : '') + (taken ? ' taken' : '') + '" data-k="' + k + '"' + (taken ? ' disabled title="Taken by another player"' : '') + '>' + (k + 1) + '</button>'; });
-  g.innerHTML = h; }
-window.addEventListener('message', e => { const m = e.data || {}; if(m.type === 'rdd-gate'){ GATE = { taken: m.taken || [], mine: m.mine == null ? null : m.mine }; drawGatePick(); } });
+function drawGatePick(){ const s = document.getElementById('gtSub'); if(!s) return; s.classList.remove('warn');
+  const m25 = GATE.mine[25], m50 = GATE.mine[50];
+  s.textContent = m25 == null && m50 == null ? 'Tap a stall in each gate to choose it. Grey stalls are taken.'
+    : 'Your stalls: ' + (m25 == null ? 'none yet' : (m25 + 1)) + ' in 25-horse races, ' + (m50 == null ? 'none yet' : (m50 + 1)) + ' in 50-horse races.';
+  [25, 50].forEach(n => { const g = document.querySelector('#gtPick .g' + n); if(!g) return; let h = '';
+    const order = []; for(let r = 0; r < 25; r++){ if(n === 50) order.push(25 + r); order.push(r); }
+    order.forEach(k => { const mine = GATE.mine[n] === k, taken = !mine && GATE.n === n && GATE.taken.includes(k);
+      h += '<button type="button" class="gtStall' + (mine ? ' mine' : '') + (taken ? ' taken' : '') + '" data-k="' + k + '"' + (taken ? ' disabled title="Taken by another player"' : '') + '>' + (k + 1) + '</button>'; });
+    g.innerHTML = h; }); }
+window.addEventListener('message', e => { const m = e.data || {}; if(m.type === 'rdd-gate'){ GATE = { taken: m.taken || [], n: m.n || 50, mine: { 25: m.mine25 == null ? null : m.mine25, 50: m.mine50 == null ? null : m.mine50 } }; drawGatePick(); } });
 document.getElementById('btnGate').addEventListener('click', openGatePick);
 function names(){
   document.getElementById('nmHorse').textContent = pick.horseName || 'Unnamed horse';

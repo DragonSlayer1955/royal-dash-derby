@@ -3092,7 +3092,8 @@ function setMyGate(k){   // (you take stall k, if it's free: whoever was given i
   if(k == null){ P[ME].gate = null; return; }
   const j = GATE.indexOf(k); if(j >= 0 && j !== ME && GATE_CHOSE.has(j)) return;
   if(j >= 0 && j !== ME) GATE[j] = GATE[ME]; GATE[ME] = k; P[ME].gate = k; }
-try{ const s = JSON.parse(localStorage.getItem('rdd_mine') || 'null'); if(s){ if(s.col) Object.assign(P[ME].col, s.col); if(s.player) P[ME].player = s.player; if(s.horse) P[ME].horse = s.horse; if(s.gate != null && s.gate < NPLAYERS) setMyGate(s.gate); if(s.stable) P[ME].stable = s.stable; if(s.sign) P[ME].sign = s.sign; } }catch(e){}
+try{ const s = JSON.parse(localStorage.getItem('rdd_mine') || 'null'); if(s){ if(s.col) Object.assign(P[ME].col, s.col); if(s.player) P[ME].player = s.player; if(s.horse) P[ME].horse = s.horse; P[ME].gates = s.gates || { 25: null, 50: null }; if(s.gates === undefined && s.gate != null) P[ME].gates[NPLAYERS <= 25 ? 25 : 50] = s.gate;   /* (a stall for 25-horse races and one for 50-horse races) */
+  { const g = P[ME].gates[NPLAYERS <= 25 ? 25 : 50]; if(g != null && g < NPLAYERS) setMyGate(g); } if(s.stable) P[ME].stable = s.stable; if(s.sign) P[ME].sign = s.sign; } }catch(e){}
 /* (no other horse has your horse's name: one that does gets an unused name from the list) */
 { const used = new Set(P.map(p => p.horse)); P.forEach(p => { if(p.id !== ME && p.horse === P[ME].horse){ const n = HN.find(x => !used.has(x)); if(n){ p.horse = n; used.add(n); } } }); }
 
@@ -3387,7 +3388,7 @@ function plan(){
   /* (the gate is two horses deep: a front row and a back row, each one horse long) */
   const gx = gateFront(), slotLen = geo.lenNear * .9;   /* (the back row's noses just reach the front row's tails) */
   const p0 = P.map(p => { const k = GATE[p.id], stall = k % NSTALL, col = Math.floor(k / NSTALL);
-    return { x: gx - 4 - col * slotLen, s: STALL(stall) }; });
+    return { x: gx - 4 - col * gateSlot(STALL(stall)), s: STALL(stall) }; });   /* (each back-row horse one stall behind its front-row partner: shorter stalls toward the far rail) */
   PLAN.push(p0);
   for(let d = 1; d <= DAYS; d++){
     const st = ST[d], prev = PLAN[d - 1], placed = [], out = [];
@@ -3695,19 +3696,31 @@ let BIPOFF = null;
 function drawBiplane(dRail, dt){
   const [plane, cone, ban] = BIP.img; if(!ban.complete || !ban.naturalWidth) return;
   const ph = document.body.classList.contains('ph') || (W < 560 && !document.body.classList.contains('duo'));
-  if(ph || DAYS <= 14) return;
-  const bs0 = 4.91 * DAYS / 12;
-  if(flow && RACEU >= 0 && RACEU < .5) BIP.gate = true;   /* (this run started at the gate) */
-  if(!BIP.on && !BIP.done && flow && BIP.gate && RACEU >= bs0 && RACEU < bs0 + 1){ BIP.on = true; BIP.x = W + 12; BIP.smoke = []; }
-  if(!BIP.on) return;
-  const S = Math.max(.3, H * .13 / 118), LEN = (404 + ban.width) * S;
+  let S, LEN, px, py0, emit;
+  if(ph){
+    /* THE PHONE: on every run from the gate, the bi-plane crosses during the call to post: in from the right as the horn
+       starts, and the end of the banner leaves the left edge just as the doors open. In the top quarter of the screen. */
+    if(!prerace){ BIP.on = false; BIP.smoke = []; return; }
+    S = 2 * Math.min(W * .62 / (404 + ban.width), H * .085 / 118); LEN = (404 + ban.width) * S;   /* (twice the first size) */
+    const f = Math.min(1, (performance.now() - prerace) / POST_MS());
+    if(!BIP.on){ BIP.on = true; BIP.smoke = []; BIP.t = 0; }
+    const [, zty] = zoomT(), yc = zty + (geo.railTop - topRailT() - 3 - geo.axisH * .5) * zoomNow;   /* (centred on the scale's numbers along the top) */
+    px = W + 4 - f * (W + 8 + LEN); py0 = Math.max(yc - 77 * S, 3 - 18 * S); emit = true;   /* (but never cut off by the top of the track) */
+  } else {
+    if(DAYS <= 14) return;
+    const bs0 = 4.91 * DAYS / 12;
+    if(flow && RACEU >= 0 && RACEU < .5) BIP.gate = true;   /* (this run started at the gate) */
+    if(!BIP.on && !BIP.done && flow && BIP.gate && RACEU >= bs0 && RACEU < bs0 + 1){ BIP.on = true; BIP.x = W + 12; BIP.smoke = []; }
+    if(!BIP.on) return;
+    S = Math.max(.3, H * .13 / 118); LEN = (404 + ban.width) * S;
+    BIP.x -= dRail * FAR * zoomNow * BIP_SPEED * (document.body.classList.contains('big') ? 1.55 : 1);   /* (the big screen draws it about half again as big: it flies faster to match, so it crosses in about the same time as on the computer) */
+    if(BIP.x + LEN < -20){ BIP.on = false; BIP.done = true; return; }
+    px = BIP.x; py0 = H * .012 - 18 * S; emit = dRail > 0; }
   BIP.t += dt; const t = BIP.t;
-  BIP.x -= dRail * FAR * zoomNow * BIP_SPEED;
-  if(BIP.x + LEN < -20){ BIP.on = false; BIP.done = true; return; }
-  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  const px = BIP.x, py = H * .012 - 18 * S + Math.sin(t * .9) * 3 * S + Math.sin(t * 2.3) * S, tilt = Math.sin(t * .9 + .6) * .012;
+  ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';   /* (solid, whatever was drawn just before) */
+  const py = py0 + Math.sin(t * .9) * 3 * S + Math.sin(t * 2.3) * S, tilt = Math.sin(t * .9 + .6) * .012;
   /* the smoke */
-  if(dRail > 0) for(let k = 0; k < 2; k++) BIP.smoke.push({ x: px + 70 * S, y: py + 99 * S + (Math.random() - .5) * 2 * S, a: 0, r: 2 + Math.random() * 1.5, ph: Math.random() * 6.28, sw: .6 + Math.random() * .8 });
+  if(emit) for(let k = 0; k < 2; k++) BIP.smoke.push({ x: px + 70 * S, y: py + 99 * S + (Math.random() - .5) * 2 * S, a: 0, r: 2 + Math.random() * 1.5, ph: Math.random() * 6.28, sw: .6 + Math.random() * .8 });
   BIP.smoke = BIP.smoke.filter(s => (s.a += dt) < 1.1);
   BIP.smoke.forEach(s => { const f = s.a / 1.1; s.x += (12 + 16 * Math.sin(s.ph + s.a * 3)) * S * dt; s.y += (Math.sin(s.ph + s.a * 4.3) * 14 * s.sw - 5 + 9 * f) * S * dt;
     const r = (s.r + 9 * f) * S * 1.6, al = .45 * (1 - f) * Math.min(1, s.a * 10);
@@ -3722,7 +3735,7 @@ function drawBiplane(dRail, dt){
     ox.drawImage(ban, x, 0, 3, BH, x, y, 3.6, h);
     const sl = (dy2 - dy) / 3; ox.save(); ox.globalCompositeOperation = 'source-atop';
     ox.fillStyle = sl > 0 ? 'rgba(0,0,0,' + Math.min(.32, sl * 1.4) + ')' : 'rgba(255,255,255,' + Math.min(.25, -sl * 1.1) + ')'; ox.fillRect(x, y, 3.6, h); ox.restore(); }
-  const d0 = bipWave(0, t), bx = px + 404 * S + Math.sin(t * 1.7) * 2 * S, by = H * .012 - 18 * S + Math.sin((t - .5) * .9) * 3 * S + Math.sin((t - .45) * 2.3) * S;
+  const d0 = bipWave(0, t), bx = px + 404 * S + Math.sin(t * 1.7) * 2 * S, by = py0 + Math.sin((t - .5) * .9) * 3 * S + Math.sin((t - .45) * 2.3) * S;
   ctx.drawImage(BIPOFF, bx, by - 20 * S, BW * S, (BH + 40) * S);
   /* the tow ropes */
   ctx.strokeStyle = '#b9b2a2'; ctx.lineWidth = Math.max(1, 1.6 * S / .72);
@@ -3864,53 +3877,64 @@ function goDay(d){
   updateUI();
   document.getElementById('winCard').hidden = true;
 }
-function snapTo(d){ clearPause(); flow = false; bipReset(); day = d;   /* (a snap always leaves the horses standing: any run still going stops) */
+function snapTo(d){ clearPause(); flow = false; bipReset(); RACEU = -1; day = d; LABA_T.clear(); LABA_B.clear(); LABINIT.t = LABINIT.b = true; ZSNAP = true;   /* (a jump: the scale's numbers and the zoom go straight to the new day, with no fading from the old one) */
+    /* (a snap always leaves the horses standing: any run still going stops) */
   ORDER = null; podium = new Set(); finishOnly = false; prerace = 0; gateOpenT = 0; gateOff = 0; sndAll(); poleX = null; freezeT = 0; cool = 0; resetSep(); P.forEach(p => { cur[p.id].x = PLAN[d][p.id].x; cur[p.id].s = PLAN[d][p.id].s; }); moving = false; bendNow = phase(d).bend; atNow = phase(d).at; updateUI(); }
 
 const HIT = [], TAGS = [], LHIT = [], BX = [];
 // the big green starting gate, drawn over the horses standing in it
-function drawGate(now){
+/* THE STARTING GATE: two 25-stall gates nose to tail (stalls 1-25 in front, 26-50 behind; a field of 25 uses the front
+   one only), drawn as the race camera sees them: each stall in step with its lane, smaller toward the far rail. The
+   front doors are all in one straight line; the stalls get shorter going up, so the backs of the gates slant in toward
+   the right. Each stall: steel posts front and back, an overhead bar, a smooth solid padded panel along its near side,
+   a plain white number board over its front door, and V-braced half doors at both ends that spring open at the bell.
+   The stalls are drawn in among the horses, far to near, so a nearer stall stands in front of the horses behind it. */
+let GROWS = null, GRI = 0;
+const gateSlot = s => lenAt(s) * 1.06;   /* (a stall's length, plus the gap between the two gates, in a lane) */
+function gatePrep(now){
+  GROWS = null; GRI = 0;
   if(day > 1 && !(moving && from === 0)) return;
   if(day !== 0 && !gateOpenT) return;
-  const g = geo;
-  const rows = Array.from({ length: NSTALL }, (_, i) => { const sl = STALL(i), y = yAt(sl), L = lenAt(sl), hh = L * SPR_H / SPR_W; return { y, hh, L, th: Math.max(3, hh * .12) }; });
-  const pw = rows[Math.floor(NSTALL / 2)].th;   // the bars: all as thick as a stall divider
-  const front = (gateNose != null ? gateNose : gateFront() - 4) + gateOff;   // the front bar touches the noses of the front row
-  const back = front - GDEEP();   /* (two horses deep, nose to tail) */
-  if(front + pw < -10) return;
+  const front = (gateNose != null ? gateNose : gateFront() - 4) + gateOff + 3;   /* (the front doors, just ahead of the front row's noses) */
+  if(front + 20 < -10) return;
   const open = gateOpenT ? Math.min(1, (now - gateOpenT) / 450) : 0, sw = open * open * (3 - 2 * open);
-  ctx.save();
-  const bar = (x, y, w, h, vert) => { const gr = vert ? ctx.createLinearGradient(x, 0, x + w, 0) : ctx.createLinearGradient(0, y, 0, y + h);
-    gr.addColorStop(0, '#3f8a4a'); gr.addColorStop(1, '#1d4f27'); ctx.fillStyle = gr; ctx.fillRect(x, y, w, h); };
-  const yTop = g.railTop + 1 + rows[0].th, yBot = (document.body.classList.contains('ph') || (W < 560 && !document.body.classList.contains('duo')) ? g.nearRail - 3 : g.nearRail + 3 - lenAt(NSLOT - 1) * SPR_H / SPR_W * .6 - 1) - rows[NSTALL - 1].th;   // (the computer: just above the bottom rail as it stands at the post, half size)   // (just inside the two white rails)
-  // the frame: a bar along the top of the gate and one along its foot, and the stall dividers between them
-  bar(back, yTop - rows[0].th, front + pw - back, rows[0].th); bar(back, yBot, front + pw - back, rows[NSTALL - 1].th);
-  const SB = i => i <= 0 ? rows[0].y - (rows[1].y - rows[0].y) / 2 - rows[0].hh * .55 : i >= NSTALL ? rows[NSTALL - 1].y + (rows[NSTALL - 1].y - rows[NSTALL - 2].y) / 2 - rows[NSTALL - 1].hh * .55 : (rows[i - 1].y + rows[i].y) / 2 - rows[i].hh * .55;   // (stall i's top edge; all stalls alike)
-  rows.forEach((r, i) => { const yb = SB(i);
-    ctx.globalAlpha = .9; bar(back, yb, front + pw - back, r.th); ctx.globalAlpha = 1; });
-  ctx.globalAlpha = .9; bar(back, SB(NSTALL), front + pw - back, rows[NSTALL - 1].th); ctx.globalAlpha = 1;
-  // the back and front bars, upright
-  bar(back, yTop - rows[0].th, pw, yBot + rows[NSTALL - 1].th - yTop + rows[0].th, true);
-  /* (no front upright: the doors close the front, and once they swing open the front is open) */
-  // the front doors: two leaves per stall that swing open, the top one up, the bottom one down (as in Wordy Derby)
-  // (five big double doors, each across five stalls: much longer leaves as they swing open)
-  /* (each door spans five stalls, hinged on the stall dividers: open, the leaves meet in a V right on a divider) */
-  /* (ten doors, each hinged at the middle of a stall divider's thickness; every leaf the same length, so the two arms of each V match) */
-  const NDOOR = 10, hd = i => { const k = Math.round(i * NSTALL / NDOOR), r = rows[Math.min(NSTALL - 1, k)]; return SB(k) + (r ? r.th / 2 : 0); }, hl0 = Math.max(...Array.from({ length: NDOOR }, (_, j) => hd(j + 1) - hd(j))) / 2 * 1.04;   /* (long enough that even the widest door closes all the way) */
-  /* (the leaves swing within the gate: the top door's upper leaf and the bottom door's lower leaf tuck behind the rails
-     instead of sticking out past them) */
-  ctx.save(); ctx.beginPath(); ctx.rect(front - W, yTop - rows[0].th, W * 3, yBot + rows[NSTALL - 1].th - yTop + rows[0].th); ctx.clip();
-  Array.from({ length: NDOOR }, (_, j) => j).forEach(j => { const yb = hd(j), ye = hd(j + 1), hl = hl0, lw = Math.max(3, pw * .8);   // (twice as thick)
-    [[yb, 1], [ye, -1]].forEach(([hy, dir]) => { ctx.save(); ctx.translate(front + pw * .5, hy); ctx.rotate(-dir * sw * 78 * Math.PI / 180);
-      const dg = ctx.createLinearGradient(-lw / 2, 0, lw / 2, 0); dg.addColorStop(0, '#3a8f48'); dg.addColorStop(.45, '#2f7a3c'); dg.addColorStop(1, '#123d1c');   /* (shaded softly across the leaf) */
-      ctx.fillStyle = dg; ctx.fillRect(-lw / 2, dir > 0 ? 0 : -hl, lw, hl); ctx.restore(); }); });
-  ctx.restore();   // (a thin dark edge down one side of each leaf)   // (each leaf just a thick green line)
-  // each stall's number on a little plate, sitting on the front bar
-  if(open < .3) rows.forEach((r, i) => { const yb = SB(i), ye = SB(i + 1), cx = front + pw / 2, cyy = (yb + ye) / 2, fs = Math.max(5, Math.min(12, (ye - yb) * .62));   // (the plate fits its stall)
-    ctx.globalAlpha = 1 - open / .3; ctx.fillStyle = '#123d1c'; rr(cx - fs * .8, cyy - fs * .7, fs * 1.6, fs * 1.4, 3); ctx.fill();
-    ctx.fillStyle = '#f3e3b0'; ctx.font = '700 ' + fs + 'px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(i + 1, cx, cyy); ctx.globalAlpha = 1; });
-  ctx.restore();
-}
+  const cols = NPLAYERS > NSTALL ? 2 : 1, rows = [];
+  for(let i = 0; i < NSTALL; i++){
+    const sl = STALL(i), L = lenAt(sl), h = L * SPR_H / SPR_W, S = L / 110, D = L * 1.0, gap = L * .06;
+    const yb = yAt(sl), ground = yb + cy(front - L * .5, yb) + h * .2, top = ground - h * .9;
+    rows.push({ y: yb, draw(){ drawStallRow(i, front, ground, top, S, D, gap, h, cols, sw); } }); }
+  GROWS = rows; }
+function gateFlush(y){ if(!GROWS) return; while(GRI < GROWS.length && GROWS[GRI].y < y) GROWS[GRI++].draw(); }
+function gatePanel(x, y, w, h, S){
+  const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#33754a'); g.addColorStop(.5, '#1c5c36'); g.addColorStop(1, '#124226');
+  ctx.fillStyle = g; rr(x, y, w, h, Math.max(1, 3 * S)); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x + 3 * S, y + 1.2 * S, w - 6 * S, Math.max(.8, 1.4 * S));
+  ctx.strokeStyle = 'rgba(6,36,20,.8)'; ctx.lineWidth = Math.max(.6, .8 * S); rr(x, y, w, h, Math.max(1, 3 * S)); ctx.stroke(); }
+function drawStallRow(i, front, ground, top, S, D, gap, h, cols, sw){
+  for(let col = cols - 1; col >= 0; col--){   /* (the back gate first, then the front one) */
+    const gx = front - D - col * (D + gap), num = col * NSTALL + i + 1;
+    // the posts at the back and the front, and the overhead bar with its yellow trim
+    const pw = Math.max(1.5, 5 * S);
+    [gx, gx + D - pw].forEach(px => { ctx.fillStyle = '#14532d'; ctx.fillRect(px, top, pw, ground - top); ctx.fillStyle = '#2f7a3c'; ctx.fillRect(px + pw * .2, top, pw * .28, ground - top); });
+    ctx.fillStyle = '#14532d'; ctx.fillRect(gx, top, D, pw); ctx.fillStyle = '#f2c200'; ctx.fillRect(gx, top + pw * .32, D, Math.max(.7, pw * .28));
+    // the solid padded panel along the stall's near side, over the horse's legs
+    gatePanel(gx + pw * .6, ground - h * .36, D - pw * 1.2, h * .25, S);
+    // the number board over the front door: plain white, black number
+    const bw = Math.max(7, 19 * S), bh = Math.max(5, 14 * S), bx = gx + D - bw - pw * 1.2, by = top + pw * 1.1;
+    if(sw < .99){ ctx.globalAlpha = 1 - sw * .6; ctx.fillStyle = '#ffffff'; rr(bx, by, bw, bh, Math.max(1, 2 * S)); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = Math.max(.5, .7 * S); rr(bx, by, bw, bh, Math.max(1, 2 * S)); ctx.stroke();
+      ctx.fillStyle = '#111'; ctx.font = '700 ' + Math.max(5, Math.round(11 * S)) + 'px Georgia,serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(num, bx + bw / 2, by + bh / 2 + .5); ctx.globalAlpha = 1; }
+    // the doors at both ends: shut, V-braced across the opening; open, swung out (the front ones forward, the back ones
+    // backward), seen nearly edge-on
+    const dt = by + bh + pw * .4;
+    [[gx + D, 1], [gx, -1]].forEach(([ex, dirn]) => {
+      const out = 16 * S * sw;
+      ctx.fillStyle = '#0f3d22'; ctx.beginPath(); ctx.moveTo(ex - dirn * pw * .5 * (1 - sw), dt); ctx.lineTo(ex + dirn * Math.max(pw * .5, out), dt + 4 * S * sw); ctx.lineTo(ex + dirn * Math.max(pw * .5, out), ground - 2 * S * sw); ctx.lineTo(ex - dirn * pw * .5 * (1 - sw), ground); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#f2c200'; ctx.lineWidth = Math.max(.7, 1.3 * S); ctx.beginPath();
+      const ox = ex + dirn * (sw > 0 ? out * .85 : pw * .1); ctx.moveTo(ex + dirn * pw * .15, dt + 1 * S); ctx.lineTo(ox, (dt + ground) / 2); ctx.lineTo(ex + dirn * pw * .15, ground - 1 * S); ctx.stroke(); });
+    // the wheels, under the nearest stall
+    if(i === NSTALL - 1) [gx + D * .18, gx + D * .82].forEach(wx => { ctx.fillStyle = '#141414'; ctx.beginPath(); ctx.arc(wx, ground + 4 * S, Math.max(2, 8 * S), 0, 6.283); ctx.fill(); ctx.fillStyle = '#777'; ctx.beginPath(); ctx.arc(wx, ground + 4 * S, Math.max(1, 3 * S), 0, 6.283); ctx.fill(); });
+  } }
+function drawGate(now){ gateFlush(1e9); GROWS = null; }
 // PAUSE: the race stops dead, just as it is, sound and all, and Continue carries on from the very same moment
 let PAUSED = 0, PAX = null, PK = 1, postWasOn = false;
 function pauseRace(){ if(PAUSED) return; PAUSED = performance.now();
@@ -4008,13 +4032,12 @@ function frame(now){
   GPH += dt * 1000 / 80 * (cool ? Math.max(.5, run) : 1);   // (the gallop's stride: half the pace once the field eases up past the wire)
   if(gateOpenT && now - gateOpenT > 450) gateOff -= run * dt * GROUND;
   // the picture (zoomed in on the top right of the track, if the zoom is on)
-  { const zt = zoomTarget(); zoomNow += (zt - zoomNow) * Math.min(1, dt * 6); if(Math.abs(zoomNow - zt) < .002) zoomNow = zt; }
+  { const zt = zoomTarget(); if(ZSNAP){ zoomNow = zt; ZSNAP = false; } zoomNow += (zt - zoomNow) * Math.min(1, dt * 6); if(Math.abs(zoomNow - zt) < .002) zoomNow = zt; }
   { const z = zoomNow, [tx, ty] = zoomT(); ctx.setTransform(DPR * z, 0, 0, DPR * z, DPR * tx, DPR * ty); }
   ctx.drawImage(bg, 0, 0, W, H);
   drawDirt();
   drawAxis(day); drawAxis(day, true);
   drawRails(railOff, 'top');   // (the far rail, behind the horses; the near one is drawn over them, below)
-  drawBiplane(dRail, dt);   /* (over the infield, behind the horses) */
   drawFinish();
   // who's drawn in front of whom: the nearer horse in front, but two horses overlapping each other only swap when one is
   // clearly nearer than the other (no flickering, no horse seeming to slip through another)
@@ -4033,9 +4056,11 @@ function frame(now){
     if(day === 0) growNow = 1; else if(day === 1 && from === 0 && (flow || moving)){ const e = Math.max(0, Math.min(1, k)); growNow = 1 + (g1 * .75 - 1) * e * e * (3 - 2 * e); } else growNow = g1 * SZF(Math.max(1, dp)); }
   const spot = []; let gn = -1e9;
   const fid = day > 1 || (day === 1 && !gateOpenT) ? 0 : !gateOpenT ? (day === 0 && prerace ? 1 : day === 0 ? 1 : 0) : Math.max(0, 1 - (now - gateOpenT) / 500);   // (how much the horses fidget: fully in the gate, fading over half a second as the doors open)
+  gatePrep(now);
   for(const id of order){
     const p = P[id], c = cur[id], ds = Math.max(0, c.s), rise = Math.max(0, Math.min(1, -cy(c.x) / (riseMax() || 1))), L = lenAt(ds) * growNow * (1 - .2 * rise), h = L * SPR_H / SPR_W, gy = yAt(ds) + cy(c.x - L * .5, yAt(ds));
     const X = c.x - lagAt(gy), left = X - L, top = gy - h * .76;
+    gateFlush(yAt(ds) - .5);   /* (the gate's stalls farther away than this horse, drawn before it) */
     softShadow(left + L * .47, gy + h * .18, L * .56, h * .11, .42);   // (down where the hooves land)   // (a soft shadow, darkest under the body, fading out)
     { const v = dt > 0 && HPX[id] != null ? (X - HPX[id]) / dt : 0; HV[id] = (HV[id] || 0) * .75 + Math.max(-2000, Math.min(2000, v)) * .25; HPX[id] = X; }
     if(run > .2 && X > -40 && left < W / zoomNow + 40) kickMud(left, L, h, gy + h * .18, dt * run, HV[id]);
@@ -4109,6 +4134,7 @@ function frame(now){
         ctx.fillStyle = gr; ctx.fillRect(ox - 30, oy - 30, 60, 60); } }); }
   // the big screen's progress bar: how far through the 30 days the race is
   if(progFill){ const pr = (moving || flow) ? (from + (day - from) * k) / DAYS : day / DAYS; progFill.style.width = (Math.max(0, Math.min(1, pr)) * 100).toFixed(2) + '%'; }
+  drawBiplane(dRail, dt);   /* (the bi-plane: over everything, horses, flags and name tags included) */
   drawMini();
 }
 const progFill = document.getElementById('progFill');
@@ -4289,7 +4315,7 @@ function nearest(e){
 // level 1: from the top right corner over to the 6.5 mark and three quarters of the way down the track;
 // level 2: over to the 5.5 mark and halfway down. (Each fits that box on the screen, whichever way is tighter)
 const ZOOMS = [null, [5.25, 1], [4.75, .75], [4.25, .5]];   // [the mark at the left side, how far down the track]
-let zoomI = 0, zoomNow = 1;
+let zoomI = 0, zoomNow = 1, ZSNAP = false;
 /* THE PHONE'S ZOOM: in as close as it can go with both rails still in view, the right edge of the frame on the 3.25 mark;
    a finger on the track slides it left and right */
 let PHZ = false;
@@ -4562,8 +4588,7 @@ const myPlace = d => { const r = ST[Math.max(1, d)].by[ME]; return (r.tied ? 'T-
 let MOVE = null;
 function waitMove(d, go){ clearTimeout(MOVE && MOVE.t); MOVE = { d, t: setTimeout(() => { MOVE = null; if(go) go(); else goDay(d); }, 5000) }; }
 function dropMove(snap){ if(snap) callOff(); if(!MOVE) return; clearTimeout(MOVE.t); const d = MOVE.d; MOVE = null; if(snap) snapTo(d); }
-document.getElementById('pgRace').addEventListener('click', e => { if(e.target.closest('#fullBtn,#nextBtn,#prevBtn,#restartBtn,#rpBtn,.autoBtn')){ dropMove(false); callOff();
-    if(e.isTrusted && e.target.closest('#fullBtn') && RACES[0].done) setTimeout(callArm, 0); }   /* (the finished sample race: Start to finish gets the call) */ }, true);   /* (flags, Zoom and sound don't stop it) */
+document.getElementById('pgRace').addEventListener('click', e => { if(e.target.closest('#fullBtn,#nextBtn,#prevBtn,#restartBtn,#rpBtn,.autoBtn')){ dropMove(false); callOff(); } }, true);   /* (flags, Zoom and sound don't stop it) */
 function showView(v){ document.body.dataset.view = v; window.scrollTo(0, 0); if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) dropMove(true);
   if(v === 'race' || (v === 'puzzle' && document.body.classList.contains('duo'))){ resize(); } else { setAuto(false); setBack(false); closeCard(); } }
 /* THE REPLAY TAB: each race, run from the starting gate to its latest day (a finished race to the finish line) */
@@ -4623,11 +4648,15 @@ function callPlay(c){ const ctx = HERD.ctx; if(!ctx || !CALL.buf) return; let t 
   c.forEach(k => { const m = CALLMAP[k]; if(!m) return; const s = ctx.createBufferSource(); s.buffer = CALL.buf; s.connect(ctx.destination); s.start(t, m[0], m[1]); t += m[1] - .07; });
   CALL.until = t;
   if(HERD.gain && !HERD.fading){ const g = HERD.gain.gain; g.cancelScheduledValues(ctx.currentTime); g.setValueAtTime(g.value, ctx.currentTime); g.linearRampToValueAtTime(.4, ctx.currentTime + .2); g.setValueAtTime(.4, t); g.linearRampToValueAtTime(1, t + .4); } }
-function callArm(){ if(!SND.on) return; callLoad(); CALL.ev = buildCall(); CALL.i = 0; CALL.until = 0; CALL.armed = true; CALL.due = 0; }
+function callArm(){ CALL.ok = true; if(!SND.on) return; callLoad(); CALL.ev = buildCall(); CALL.i = 0; CALL.until = 0; CALL.armed = true; CALL.due = 0; }
 function callOff(){ CALL.armed = false; }
 window.__callFinish = () => { if(!CALL.armed) return; CALL.armed = false; const F = ST[DAYS].rows, w = F.filter(r => Math.abs(r.avg - F[0].avg) < 1e-9).map(r => nm(r.id)).filter(Boolean);
   if(w.length > 1) callPlay([w[0], 'and', w[1], 'first']); else if(w.length) callPlay([w[0], pk(['wins', 'takesit', 'winner', 'first'])]); };
 (function callTick(){ requestAnimationFrame(callTick);
+  /* a race that has had its official call gets it again on every run from the gate to the finish (a replay, Start over,
+     Start to finish), as long as the sound is on */
+  const fresh = flow && !CALL.wasFlow && RACEU < .5; CALL.wasFlow = flow;
+  if(fresh && CALL.ok && !CALL.armed && PRESENT === DAYS && SND.on) callArm();
   if(!CALL.armed || !SND.on || !flow || !CALL.buf || !HERD.ctx) return;
   const now = performance.now(), busy = CALL.until > HERD.ctx.currentTime + .15;
   while(CALL.i < CALL.ev.length && CALL.ev[CALL.i].u <= RACEU){ const e = CALL.ev[CALL.i];
@@ -4870,10 +4899,10 @@ function myPick(who){ const q = P[who == null ? ME : who], c = q.col, sk = k => 
 function sendStable(){ try{ const w = stFrame.contentWindow;
   w.postMessage({ type: 'rdd-taken', names: P.filter(p => p.id !== ME).map(p => p.horse) }, '*');   // (the other horses' names are taken)
   w.postMessage({ type: 'wd-setpick', pick: myPick() }, '*');
-  w.postMessage({ type: 'rdd-gate', taken: [...GATE_CHOSE].map(i => GATE[i]), mine: P[ME].gate == null ? null : P[ME].gate }, '*');
+  const gs = P[ME].gates || {}; w.postMessage({ type: 'rdd-gate', taken: [...GATE_CHOSE].map(i => GATE[i]), n: NPLAYERS <= 25 ? 25 : 50, mine25: gs[25] == null ? null : gs[25], mine50: gs[50] == null ? null : gs[50] }, '*');
   w.postMessage({ type: 'wd-stname', show: true, name: P[ME].stable, ph: 'Your Stable', sign: P[ME].sign }, '*'); }catch(e){} }
 stFrame.addEventListener('load', sendStable);
-function saveMine(){ try{ localStorage.setItem('rdd_mine', JSON.stringify({ col: P[ME].col, player: P[ME].player, stable: P[ME].stable, sign: P[ME].sign, horse: P[ME].horse, gate: P[ME].gate })); }catch(e){} }
+function saveMine(){ try{ localStorage.setItem('rdd_mine', JSON.stringify({ col: P[ME].col, player: P[ME].player, stable: P[ME].stable, sign: P[ME].sign, horse: P[ME].horse, gate: P[ME].gate, gates: P[ME].gates })); }catch(e){} }
 let reDress = 0;
 window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow) return; const m = e.data || {};
   if(m.type === 'wd-pick' && m.pick){ const k = m.pick, c = P[ME].col;
@@ -4882,7 +4911,7 @@ window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow)
     if(k.jockeyName && k.jockeyName.trim()) P[ME].player = k.jockeyName.trim();
     if(k.horseName && k.horseName.trim()) P[ME].horse = k.horseName.trim();   // (chosen from the list of horse names)
     clearTimeout(reDress); reDress = setTimeout(() => { buildSprites(P[ME]); saveMine(); updateUI(); }, 120); }   // (your horse on the track wears it)
-  else if(m.type === 'rdd-gatepick'){ setMyGate(m.stall); saveMine(); plan(); }   // (your starting stall: the gate's lineup changes)
+  else if(m.type === 'rdd-gatepick'){ const n = m.n || 50; P[ME].gates = P[ME].gates || { 25: null, 50: null }; P[ME].gates[n] = m.stall; if(n === (NPLAYERS <= 25 ? 25 : 50)){ setMyGate(m.stall); plan(); } saveMine(); }   // (your starting stall: the gate's lineup changes)
   else if(m.type === 'wd-stname'){ P[ME].stable = String(m.v || '').trim() || 'Your Stable'; saveMine(); }
   else if(m.type === 'wd-stsign' && m.v){ P[ME].sign = m.v; saveMine(); }   /* (the stable sign's frame and icons stay as chosen) */
   else if(m.type === 'wd-namecheck'){ /* (every name is fine here for now) */ }
