@@ -2277,6 +2277,20 @@ body.firstRace #dictBtn{display:none!important}
 
 .turfBets .tbI{white-space:nowrap}
 
+/* (Royal Dash Derby) the Colors button with the other round buttons on a computer */
+body:not(.phoneP) #padBtns #kbBtn{position:relative;left:auto;top:auto;right:auto;bottom:auto;width:26px;height:26px;border-width:2px;opacity:.9;flex:none}
+body:not(.phoneP) #padBtns #kbBtn::after{inset:-2px -6px}
+/* (Royal Dash Derby) a computer: the round buttons in one column down the left edge, from the bottom left corner up,
+   evenly spaced, in a lane of their own: the keyboard and the rows under it move over to make room. The share button
+   sits at the top, so until there's a result to share its empty place doesn't break up the spacing */
+body:not(.phoneP) #racePane .leftCol{position:relative}
+body:not(.phoneP) #racePane .leftCol > #keyboard,body:not(.phoneP) #racePane .leftCol > .actionRow,body:not(.phoneP) #racePane .leftCol > .belowKeyboard{margin-left:36px;width:calc(100% - 36px)!important;box-sizing:border-box}
+body:not(.phoneP) #padBtns{position:absolute;left:0;top:auto;bottom:0;transform:none;display:flex;flex-direction:column;justify-content:flex-end;gap:7px}
+/* (Royal Dash Derby) the share button, greyed out until there's a result to share */
+body:not(.phoneP) #padBtns #sharePuz[hidden]{visibility:visible;display:flex;background:#b9b9b9;border-color:#8f8f8f;color:#3a3a3a;opacity:1;pointer-events:none;cursor:default}
+/* (Royal Dash Derby) the phone too: the share button always in its place, greyed out until there's a result to share */
+body.phoneP #sharePuz[hidden]{display:flex;background:#b9b9b9;border-color:#8f8f8f;color:#3a3a3a;opacity:1;pointer-events:none;cursor:default}
+
 </style>
 <style>
 /* ROYAL DASH DERBY: Wordy Derby's own puzzle (its styles above, copied as they are), shown alone in the page */
@@ -2704,8 +2718,8 @@ function buildGrid(){
 function placePadBtns(){
   const phone = document.body.classList.contains('phoneP'), grid = document.getElementById('grid'), row = document.querySelector('#racePane .actionRow');
   if(!grid || !row) return;
-  let pad = document.getElementById('padBtns'); if(!pad){ pad = document.createElement('div'); pad.id = 'padBtns'; row.insertBefore(pad, row.firstChild); }
-  ['diceBtn', 'dictBtn', 'typeBtn', 'sharePuz', 'snapPuzBtn', 'ticBtn'].forEach(id => { const b = document.getElementById(id); if(!b) return; const want = phone ? grid : pad; if(b.parentNode !== want) want.appendChild(b); });
+  let pad = document.getElementById('padBtns'); if(!pad){ pad = document.createElement('div'); pad.id = 'padBtns'; row.parentNode.appendChild(pad); }   /* (Royal Dash Derby: in the left column itself, down its left edge) */
+  ['diceBtn', 'dictBtn', 'typeBtn', 'sharePuz', 'snapPuzBtn', 'kbBtn', 'ticBtn']   /* (top to bottom, as on the phone) */.forEach(id => { const b = document.getElementById(id); if(!b) return; const want = phone ? grid : pad;   /* (Royal Dash Derby: the Colors button joins the round buttons on a computer) */ if(b.parentNode !== want) want.appendChild(b); });
 }
 let diceBusy = false;   // the die is putting a word in: no gold square until its last letter lands
 function renderCurrentRow(){

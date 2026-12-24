@@ -41,6 +41,9 @@ h1{margin:0;text-align:center;color:#fff8de;font-size:clamp(28px,6vw,52px);lette
 @media (max-width:350px){body.ph #tabs .tbLogo{font-size:9px}}@media (max-width:325px){body.ph #tabs .tbLogo{display:none}}
 .rcSm{grid-column:1/-1;justify-self:start;font:700 13px Georgia,serif;padding:4px 10px;border-radius:10px;border:2px solid #8a7a4a;background:#fff;color:#2a1a08;cursor:pointer}
 body.ph .rcNew{gap:4px;font-size:12px}body.ph .rcNew>span:first-child{flex-basis:100%}body.ph .rcNew>span:nth-child(4){display:none}body.ph .rcN{font-size:12px;padding:3px 7px}
+#demoTap{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);z-index:50;font:700 22px Georgia,serif;padding:14px 26px;border-radius:14px;border:3px solid #f3e3b0;background:#2e8b2e;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.5);cursor:pointer}#demoTap[hidden]{display:none}
+.rc.demo{border-color:#2e8b2e}.rcDm{gap:14px!important}.dmG{display:flex;align-items:center;gap:5px}body.ph .rcNew.rcDm>span:first-child{flex-basis:auto}body.ph .rcNew.rcDm>span:nth-child(4){display:flex}
+.xBtn{display:inline-block;margin-top:8px;font:700 16px Georgia,serif;padding:9px 18px;border-radius:12px;background:#f3e3b0;color:#14532d;border:2px solid #b8860b;text-decoration:none}
 #loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:18px;background:#8a5d33}
 .bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:center;margin-top:10px;padding:8px 10px;background:#6f4524;border:4px solid var(--gold);border-radius:10px;color:var(--cream)}
 .btn{font:15px Georgia,serif;border:2px solid #222;border-radius:16px;padding:6px 14px;background:#fff;color:var(--green);cursor:pointer}
@@ -444,6 +447,7 @@ body.big.ph #rpL3 #pzBack{height:22px;padding:0 6px;font-size:10px;border-radius
     <section class="clubBox"><h3>✨ Start a New Club</h3><p class="cbSub">Name it, invite people, pick the start day.</p><button class="pbtn ghost" id="newClub">Start a New Club</button>
       <h3 class="mt">🔑 Join with an invite</h3><div class="joinRow"><input id="joinCode" placeholder="Invite code" maxlength="12"><button class="pbtn ghost" id="joinBtn">Join</button></div><p id="joinMsg" class="cbSub"></p></section>
   </div>
+    <section class="clubBox xLink"><h3>🏇 Also play Wordy Derby</h3><p class="cbSub">Your own horse, a trophy room, and races with friends.</p><a class="xBtn" href="https://wordy-derby.netlify.app" target="_blank" rel="noopener">Play Wordy Derby ›</a></section>
 </div></main>
 <main id="pgNewClub" class="pg"><div class="pgIn">
   <button class="back" data-go="races">‹ My Races</button>
@@ -551,7 +555,7 @@ body.big.ph #rpL3 #pzBack{height:22px;padding:0 6px;font-size:10px;border-radius
 </div></div></main>
 <main id="pgReplay" class="pg"><div class="pgIn"><h2 class="pgH">Replay</h2><p class="rpIntro"><b>Yesterday’s Move</b> shows the latest day: the horses move from where they stood the day before. <b>Start to present</b> runs the whole race so far. When a new day or the final race is ready, the Replay tab turns green.</p><ul id="replayList" class="rcList"></ul></div></main>
 <main id="pgStable" class="pg"><iframe id="stFrame" src="stable.html" title="My Stable"></iframe><div class="pgIn" hidden><h2 class="pgH">My Stable</h2><p class="cbSub">Coming later: your horse, its name (picked from a list, each with its own call), colors and card. You'll also get here by tapping your horse at the track.</p></div></main>
-<div class="wrap" id="pgRace">
+<div class="wrap" id="pgRace"><button id="demoTap" hidden>▶ Start the race</button>
   <button class="back raceBack" data-go="races">‹ My Races</button>
   <h1>ROYAL DASH DERBY</h1>
   <p class="sub" id="raceSub"></p>
@@ -4597,6 +4601,12 @@ function drawRaces(){
       (r.play ? '<button class="rcBtn">▶ Play</button>' : '<button class="rcBtn wait">' + (r.done ? 'Watch' : 'Waiting') + '</button>') +
       /* (the sample race: start a new one, with 25 or 50 horses; new horses and jockeys each time) */
       (i === 0 ? '<span class="rcNew"><span>' + (r.done ? 'Race again:' : 'New race:') + '</span>' + [25, 50].map(n => '<button type="button" class="rcN' + (n === NPLAYERS ? ' on' : '') + '" data-newrace="' + n + '" data-nd="' + DAYS + '">' + n + ' horses</button>').join('') + '<span>·</span>' + [14, 30].map(n => '<button type="button" class="rcN' + (n === DAYS ? ' on' : '') + '" data-newrace="' + NPLAYERS + '" data-nd="' + n + '">' + n + ' days</button>').join('') + '</span>' : '') + '</li>'; }).join('');
+  /* THE FULL RACE REPLAY: a finished race to watch any time, start to finish (with the call, when the sound is on). Pick
+     the length and the field; each one is a fresh race, with new horses and a new finish */
+  document.getElementById('todayList').insertAdjacentHTML('beforeend', '<li class="rc demo" data-demo="1"><span class="rcName">Full Race Replay</span><span class="rcSub">See what a finished race looks like</span>' +
+    '<button class="rcBtn" data-watch="1">▶ Watch</button><span class="rcNew rcDm"><span class="dmG"><span>Horses:</span>' +
+    [25, 50].map(n => '<button type="button" class="rcN' + (n === DEMO.n ? ' on' : '') + '" data-dn="' + n + '">' + n + '</button>').join('') + '</span><span class="dmG"><span>Days:</span>' +
+    [7, 14, 21, 30].map(n => '<button type="button" class="rcN' + (n === DEMO.d ? ' on' : '') + '" data-dd="' + n + '">' + n + '</button>').join('') + '</span></span></li>');
   document.getElementById('friendList').innerHTML = FRIENDS.length ? FRIENDS.map(f => '<li><span>' + esc(f.name) + '<small>' + esc(f.sub) + '</small></span><button data-club="friend">Enter</button></li>').join('')
     : '<li><span><small style="font-size:13px">None yet. When someone invites you to their club, it shows up here.</small></span></li>';
 }
@@ -4640,6 +4650,14 @@ function setLbl(t){ const el = document.getElementById('progLbl'); if(!document.
     if(over > 2){ sp.style.setProperty('--mq', -(over + 12) + 'px'); sp.style.animationDuration = Math.max(4, (over + 12) / 22 + 3) + 's'; sp.classList.add('run'); } }); }
 document.getElementById('pzBack').onclick = () => { if(PZ && PZ.race) showView('puzzle'); else { showView('races'); drawRaces(); } };   // (the phone: back to the puzzle)
 function openRace(d){ PRESENT = Math.max(1, Math.min(DAYS, d)); showView('race'); setAuto(false); setBack(false); snapTo(Math.max(0, Math.min(DAYS, d))); updateUI(); }
+const DEMO = (() => { try{ const s = JSON.parse(sessionStorage.getItem('rdd_demo_pick') || 'null'); if(s) return s; }catch(e){} return { n: NPLAYERS, d: 14 }; })();
+document.getElementById('todayList').addEventListener('click', e => {
+  const dn = e.target.closest('[data-dn]'), dd = e.target.closest('[data-dd]');
+  if(dn || dd){ e.stopPropagation(); if(dn) DEMO.n = +dn.dataset.dn; if(dd) DEMO.d = +dd.dataset.dd; try{ sessionStorage.setItem('rdd_demo_pick', JSON.stringify(DEMO)); }catch(e){} drawRaces(); return; }
+  if(e.target.closest('[data-demo]')){ e.stopPropagation();
+    try{ sessionStorage.setItem('rdd_demo', JSON.stringify({ n: DEMO.n, d: DEMO.d, keepN: sessionStorage.getItem('rdd_horses'), keepD: sessionStorage.getItem('rdd_days') }));
+      sessionStorage.setItem('rdd_horses', DEMO.n); sessionStorage.setItem('rdd_days', DEMO.d); sessionStorage.setItem('rdd_even', '0'); sessionStorage.setItem('rdd_nosplash', '1'); }catch(e){}
+    history.replaceState(null, '', location.pathname + location.search); location.reload(); return; } }, true);
 document.getElementById('todayList').addEventListener('click', e => { const nb = e.target.closest('[data-newrace]');
   if(nb){ e.stopPropagation(); if(!confirm('Start a new ' + nb.dataset.nd + '-day sample race with ' + nb.dataset.newrace + ' horses?')) return;
     try{ sessionStorage.setItem('rdd_horses', nb.dataset.newrace); sessionStorage.setItem('rdd_days', nb.dataset.nd); sessionStorage.setItem('rdd_even', '0'); sessionStorage.setItem('rdd_nosplash', '1'); }catch(e){}
@@ -4808,6 +4826,16 @@ window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow)
   else if(m.type === 'wd-stsign' && m.v){ P[ME].sign = m.v; saveMine(); }   /* (the stable sign's frame and icons stay as chosen) */
   else if(m.type === 'wd-namecheck'){ /* (every name is fine here for now) */ }
   else if(m.type === 'wd-nav' && m.to === 'race'){ openRace(Math.max(1, day)); } });
+/* the Full Race Replay, just picked: the page has started again with that length and field; straight to the track, and
+   the race runs from the gate to the finish. (The Sample Club Race goes back to its own length and field next time.) */
+{ let dm = null; try{ dm = JSON.parse(sessionStorage.getItem('rdd_demo') || 'null'); sessionStorage.removeItem('rdd_demo');
+    if(dm){ dm.keepN ? sessionStorage.setItem('rdd_horses', dm.keepN) : sessionStorage.removeItem('rdd_horses'); dm.keepD ? sessionStorage.setItem('rdd_days', dm.keepD) : sessionStorage.removeItem('rdd_days'); } }catch(e){}
+  if(dm){ const go = () => { const tap = document.getElementById('demoTap'); if(tap) tap.hidden = true; document.getElementById('fullBtn').click(); callArm(); };
+    const wait = () => { if(!window.__rddReady) return setTimeout(wait, 100); openRace(DAYS);
+      if(!SND.on) return setTimeout(go, 600);
+      const ctx = herdCtx(); setTimeout(() => { if(ctx && ctx.state === 'running') go();
+        else { const tap = document.getElementById('demoTap'); tap.hidden = false; tap.onclick = () => { herdCtx(); go(); }; } }, 500); };   /* (a phone may want one tap before it plays sound) */
+    wait(); } }
 /* THE OPENING SCREEN: the Royal Dash Derby icon, slowly growing for 4 seconds, then today's puzzle (or My Races if
    there is none to play). Not after the page restarts itself (a new sample race, a test link, an invite) */
 { const sp = document.getElementById('splash'); let skip = /open|join=|days=|horses=|even=/.test(location.hash);
