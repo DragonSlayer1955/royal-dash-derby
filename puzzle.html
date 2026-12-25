@@ -2969,6 +2969,7 @@ let carried = { row: -1, at: [], key: '' };
 const turnKeyOf = t => t ? (t.word || '') + '|' + (t.day || '') : '';
 function knownGreens(t){ const at = ['', '', '', '', '']; (t.guesses || []).forEach(g => { for(let c = 0; c < 5; c++) if(g[c] === t.word[c]) at[c] = g[c]; }); return at; }
 function carryGreens(){ const t = G && G.turn; if(!t || t.done || Typing.classic || t.watching) return;
+  if(t.guesses.includes(t.word)) return;   // (the word found: nothing carries, the puzzle is over; as in Wordy Derby)
   const row = t.guesses.length, key = turnKeyOf(t);
   if(row < 1 || row >= 6 || (carried.row === row && carried.key === key && carried.touched)) return;   // (a row the player worked stays as they left it)
   if(current.replace(/ /g, '')) return;
@@ -3144,12 +3145,12 @@ function submitGuess(){ if(T.done) return;
   const row = T.guesses.length, res = scoreAgainst(guess, T.word);
   for(let c = 0; c < 5; c++){ const cell = $(`cell-${row}-${c}`); cell.textContent = guess[c]; cell.classList.remove('gap', 'pinned', 'g'); cell.classList.add(res[c]); setKeyState(guess[c], res[c]); }
   T.guesses.push(guess); if(T.guesses.length === 1){ T.used.push(guess); UsedWords.render(); }
-  current = ''; msg.textContent = ''; carryGreens();
+  current = ''; msg.textContent = '';
   if(guess === T.word) winBlink(row, false, T.guesses.length);
   else if(T.guesses.length >= 6) winBlink(row, true, 7);
-  else renderCurrentRow(); }
+  else { carryGreens(); renderCurrentRow(); } }   /* (greens carry down only when there's another row to play) */
 // the winning row blinks bright green five times, half a second each (a missed word blinks red), as in Wordy Derby
-function winBlink(row, miss, score){ T.done = true; T.score = score; renderCurrentRow(); lockBoard(); try{ Dice.sync(); ShareRes.refresh(); }catch(e){}
+function winBlink(row, miss, score){ T.done = true; T.score = score; current = ''; carried = { row: -1, at: [], key: '' }; renderCurrentRow(); lockBoard(); try{ Dice.sync(); ShareRes.refresh(); }catch(e){}
   const cells = [0, 1, 2, 3, 4].map(c => $(`cell-${row}-${c}`)), cls = miss ? 'loseOn' : 'winOn'; let n = 0;
   const id = setInterval(() => { const on = n % 3 !== 2; cells.forEach(c => c.classList.toggle(cls, on)); if(++n >= 15){ clearInterval(id); cells.forEach(c => c.classList.remove(cls)); } }, 167);
   const msg = $('msg');
