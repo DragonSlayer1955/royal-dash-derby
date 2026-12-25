@@ -3056,16 +3056,28 @@ const VALID_GUESSES = new Set(DICTIONARY_BLOB.match(/.{5}/g)); SECRET_WORDS.forE
 const G = window.HORSE_ART;           // Steve's six stride drawings (half size) with their part cutouts
 // how long the race is: a month (30 days) by default; the mockup's "Try a race length" buttons pick 7, 14 or 21 days
 let TRY = false;   // (one of the race-length tries: it runs to the finish)
-const DAYS = (() => { let v = 0; const h = /days=(\d+)/.exec(location.hash); if(h) v = +h[1]; else try{ v = +sessionStorage.getItem('rdd_days'); }catch(e){}
-  if([7, 14, 21, 28, 29, 30, 31].includes(v)){ TRY = true; return v; } TRY = true; return 14; })(), ME = 0;   /* (the Sample Club Race: 14 days, played straight through) */
+/* A CLUB'S OWN RACE: "Go to the Race" on a club page (or ▶ Play on its race) saves the club and its players here and
+   reloads the game into that race: only the club's horses, the club's length and start day, and each player's real scores */
+const CR = (() => { if(!/clubrace/.test(location.hash)) return null; try{ const c = JSON.parse(sessionStorage.getItem('rdd_clubrace') || 'null'); return c && c.members && c.members.length ? c : null; }catch(e){ return null; } })();
+/* (the race's own start: a monthly club runs each calendar month, so from its 2nd month on, the race starts on the 1st
+   of this month; its first race runs from the start day to the month's end. Scores are kept by date, "2026-12-24") */
+const isoD = t => t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0');
+const CR_START = CR ? (() => { const st = CR.start || isoD(new Date()), now = isoD(new Date());
+  if(CR.days === 'month' && now > st && now.slice(0, 7) !== st.slice(0, 7)) return now.slice(0, 7) + '-01'; return st; })() : '';
+const CR_DAYS = CR ? (CR.days === 'month' ? (() => { const [y, m, d] = CR_START.split('-').map(Number); return new Date(y, m, 0).getDate() - d + 1; })() : Math.max(1, +CR.days || 30)) : 0;
+/* (which day of the race it is today: day 1 on the start day; 0 before it starts; past the last day when it's over) */
+const CR_TODAY = CR ? (() => { const [y, m, d] = CR_START.split('-').map(Number), t = new Date(), a = Date.UTC(y, m - 1, d), b = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.floor((b - a) / 864e5) + 1; })() : 0;
+const crDate = d => { const [y, m, dd] = CR_START.split('-').map(Number); return isoD(new Date(y, m - 1, dd + d - 1)); };   /* (the date of day d) */
+const DAYS = CR ? CR_DAYS : (() => { let v = 0; const h = /days=(\d+)/.exec(location.hash); if(h) v = +h[1]; else try{ v = +sessionStorage.getItem('rdd_days'); }catch(e){}
+  if(v >= 1 && v <= 31 && [7, 14, 21, 28, 29, 30, 31].includes(v)){ TRY = true; return v; } TRY = true; return 14; })(), ME = 0;   /* (the Sample Club Race: 14 days, played straight through) */
 /* each new sample race gets new horses and jockeys (the test links keep the same ones) */
 const SEED = /days=|horses=|even=/.test(location.hash) ? 0 : Math.floor(Math.random() * 1e6);
 /* (how many horses: 50, or 25 for the mockup's smaller field) */
 /* (the mockup's even-field test: 25 horses all scoring about the same, so they run side by side and their sizes can be compared) */
 const EVEN = /even=1/.test(location.hash) || (() => { try{ return sessionStorage.getItem('rdd_even') === '1'; }catch(e){ return false; } })();
-const NPLAYERS = EVEN ? 25 : (() => { let v = 0; const h = /horses=(\d+)/.exec(location.hash); if(h) v = +h[1]; else try{ v = +sessionStorage.getItem('rdd_horses'); }catch(e){} return v === 25 ? 25 : 50; })();   // one puzzle a day
+const NPLAYERS = CR ? CR.members.length : EVEN ? 25 : (() => { let v = 0; const h = /horses=(\d+)/.exec(location.hash); if(h) v = +h[1]; else try{ v = +sessionStorage.getItem('rdd_horses'); }catch(e){} return v === 25 ? 25 : 50; })();   // one puzzle a day
 /* (the made-up race is on day 13; a test race starts on day 1, with no puzzles played yet) */
-const TODAY = 1;   /* (the sample race starts on day 1: each day's puzzle moves it one day) */   // (the made-up races' day today: the 1-, 2- and 3-week tries are on their last day, so they run to the finish)
+const TODAY = CR ? Math.max(1, Math.min(CR_DAYS, CR_TODAY)) : 1;   /* (the sample race starts on day 1: each day's puzzle moves it one day) */   // (the made-up races' day today: the 1-, 2- and 3-week tries are on their last day, so they run to the finish)
 
 // ---------- made-up field ----------
 function rng(seed){ let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -3119,7 +3131,7 @@ Object.assign(P[ME].col, { coat: '#d4a24c', mane: '#f3e6c4', jersey: '#1f4fb8', 
 // THE STARTING GATE: which stall (0-49) each horse starts from. 0-24: the front row, top to bottom; 25-49: the back row.
 // Made up for now: 20 of the other players have chosen their stalls (locked); the rest are given the stalls left over.
 const GATE = P.map(p => p.id), GATE_CHOSE = new Set();
-{ const RG = rng(5150 + SEED); while(GATE_CHOSE.size < 20){ const i = 1 + Math.floor(RG() * (NPLAYERS - 1)); GATE_CHOSE.add(i); } }
+if(!CR){ const RG = rng(5150 + SEED); while(GATE_CHOSE.size < 20){ const i = 1 + Math.floor(RG() * (NPLAYERS - 1)); GATE_CHOSE.add(i); } }
 function setMyGate(k){   // (you take stall k, if it's free: whoever was given it moves to your old stall)
   if(k == null){ P[ME].gate = null; return; }
   const j = GATE.indexOf(k); if(j >= 0 && j !== ME && GATE_CHOSE.has(j)) return;
@@ -3139,6 +3151,24 @@ if(EVEN){ const RE = rng(777); P.forEach(p => { p.scores = p.scores.map(() => RE
 // and the two players who dropped out played none)
 { const RM = rng(4242 + SEED); P.forEach(p => p.missed = p.scores.map(v => v === 7 && (p.id === 17 || p.id === 38 || RM() < .5))); }
 
+/* THE CLUB'S PLAYERS in place of the made-up ones: you first, then the others. Each one's name, horse, colors and stall
+   (25-horse gate up to 25 players, the 50-horse one past that), and each day's score: a day gone by that wasn't played
+   is a 7; the days before a late joiner joined are one 7 and the rest 4.0; today, anyone who hasn't played yet stays
+   where they were (their average so far) until they do */
+if(CR){ const G25 = NPLAYERS <= 25 ? 25 : 50, used = new Set(), names = new Set();
+  CR.members.forEach((m, i) => { const p = P[i]; p.uid = m.uid; p.player = m.player || 'Player ' + (i + 1); p.stable = m.stable || p.player.split(' ')[0] + "'s Stable";
+    if(m.horse){ p.horse = m.horse; } else {   /* (no horse picked yet: one from the list, the same one on everyone's screen) */
+      let h = 0; for(const ch of String(m.uid)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const free = HORSE_NAMES.filter(x => !names.has(x) && !CR.members.some(q => q.horse === x)); p.horse = free.length ? free[h % free.length] : 'Horse ' + (i + 1); }
+    names.add(p.horse); if(m.col) Object.assign(p.col, m.col);
+    const want = m.gates && m.gates[G25]; GATE[i] = want != null && want < (G25 === 25 ? 25 : 50) && !used.has(want) ? want : -1; if(GATE[i] >= 0){ used.add(GATE[i]); GATE_CHOSE.add(i); } });
+  P.forEach((p, i) => { if(GATE[i] < 0){ let k = 0; while(used.has(k)) k++; GATE[i] = k; used.add(k); } });
+  CR.members.forEach((m, i) => { const p = P[i], sc = m.scores || {}, jd = Math.max(1, m.joinDay || 1); p.scores = []; p.missed = []; p.played = [];
+    for(let d = 1; d <= DAYS; d++){ let v = sc[crDate(d)], miss = false, pl = v != null;
+      if(v == null){ if(d < jd) v = d === 1 ? 7 : 4;   /* (joined late) */
+        else if(d < CR_TODAY){ v = 7; miss = true; }
+        else { const a = p.scores.slice(0, d - 1); v = a.length ? a.reduce((x, y) => x + y, 0) / a.length : 4; } }
+      p.scores.push(v); p.missed.push(miss); p.played.push(pl); } }); }
 // standings after day d (1..DAYS); day 0 is the post parade
 const ST = [null];
 function buildST(){ ST.length = 1;   // (built again when you play a day's puzzle)
@@ -4448,7 +4478,7 @@ function openCard(id){
     '<div class="cdStats">' +
       st('Place', placeTxt(r) + ' <small>of ' + NPLAYERS + '</small>') +
       st('Average', r.avg.toFixed(2)) +
-      st('Today', r.last === 7 ? 'Missed' : r.last + (r.last === 1 ? ' guess' : ' guesses')) +
+      st('Today', !Number.isInteger(r.last) ? 'Not played yet' : r.last === 7 ? 'Missed' : r.last + (r.last === 1 ? ' guess' : ' guesses')) +
       st('Move', move > 0 ? '<span class="up">▲ ' + move + '</span>' : move < 0 ? '<span class="dn">▼ ' + (-move) + '</span>' : '—') +
       st('Best day', bestDay === 7 ? '—' : bestDay) +
       st('Days played', d + ' of ' + DAYS) +
@@ -4496,7 +4526,7 @@ function updateUI(){
   const row = (r, small) => { const p = P[r.id];
     if(!small) return card(p, (r.tied ? 'T' : '') + r.place, r.avg.toFixed(2), mvTxt(r));
     return '<li data-id="' + r.id + '" class="br' + (r.id === pointerOn ? ' me' : '') + '"><span class="bPl">' + (r.tied ? 'T' : '') + r.place + '</span><span class="bAv">' + r.avg.toFixed(2) + '</span>' +
-      '<span class="bMv">' + mvTxt(r) + '</span><span class="bSc' + (P[r.id].missed[day - 1] ? ' miss' : r.last <= 3 ? ' s12' : r.last <= 5 ? ' s35' : ' s67') + '" title="' + (P[r.id].missed[day - 1] ? 'Didn’t play this day’s puzzle' : 'This day’s score') + '">' + (r.last || '') + '</span><b class="bHo">' + esc(p.horse) + '</b><i class="bJk">' + esc(p.player) + '</i>' + flagBtn(r.id) + '</li>'; };
+      '<span class="bMv">' + mvTxt(r) + '</span><span class="bSc' + (P[r.id].missed[day - 1] ? ' miss' : r.last <= 3 ? ' s12' : r.last <= 5 ? ' s35' : ' s67') + '" title="' + (P[r.id].missed[day - 1] ? 'Didn’t play this day’s puzzle' : Number.isInteger(r.last) ? 'This day’s score' : 'Hasn’t played today’s puzzle yet') + '">' + (Number.isInteger(r.last) ? r.last : '–') + '</span><b class="bHo">' + esc(p.horse) + '</b><i class="bJk">' + esc(p.player) + '</i>' + flagBtn(r.id) + '</li>'; };
   const rows = sortAZ ? s.rows.slice().sort((a, b) => P[a.id].horse.localeCompare(P[b.id].horse)) : s.rows;
   list.innerHTML = tools() + rows.map(r => row(r)).join('');
   const sc = top.scrollTop; top.innerHTML = tools() + rows.map(r => row(r, true)).join(''); top.scrollTop = sc;   // (the whole field; it scrolls)
@@ -4628,8 +4658,11 @@ document.getElementById('azBtn').onclick = () => { doTool('sort'); document.getE
 
 // ---------- MY RACES (made-up races for now) ----------
 /* (one sample race to try the game with; your club's races join it when the real site is up) */
-const RACES = [
-  { name: 'Sample Club Race', club: 'Sample Club', today: TODAY, play: true, n: NPLAYERS }];
+const RACES = CR ? [{ name: CR.race || 'Club Race', club: CR.name, today: TODAY, n: NPLAYERS, clubId: CR.id,
+    play: CR_TODAY >= 1 && CR_TODAY <= DAYS && !P[ME].played[TODAY - 1],
+    starts: CR_TODAY < 1 ? 'Starts ' + new Date(CR.start + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : null,
+    done: CR_TODAY > DAYS }]
+  : [{ name: 'Sample Club Race', club: 'Sample Club', today: TODAY, play: true, n: NPLAYERS }];
 const FRIENDS = [];
 const myPlace = d => { const r = ST[Math.max(1, d)].by[ME]; return (r.tied ? 'T-' : '') + r.place + ordSuf(r.place); };
 /* THE 5-SECOND WAIT before the day's move (time to find your horse). If the player leaves the track first, the horses
@@ -4833,9 +4866,12 @@ function drawRaces(){
     return '<li class="rc" data-race="' + i + '"><span class="rcName">' + esc(r.name) + '</span><span class="rcSub">' + esc(sub) + '</span>' +
       (r.play ? '<button class="rcBtn">▶ Play</button>' : '<button class="rcBtn wait">' + (r.done ? 'Watch' : 'Waiting') + '</button>') +
       /* (the sample race: start a new one, with 25 or 50 horses; new horses and jockeys each time) */
-      (i === 0 ? '<span class="rcNew"><span>' + (r.done ? 'Race again:' : 'New race:') + '</span>' + [25, 50].map(n => '<button type="button" class="rcN' + (n === NPLAYERS ? ' on' : '') + '" data-newrace="' + n + '" data-nd="' + DAYS + '">' + n + ' horses</button>').join('') + '<span>·</span>' + [14, 30].map(n => '<button type="button" class="rcN' + (n === DAYS ? ' on' : '') + '" data-newrace="' + NPLAYERS + '" data-nd="' + n + '">' + n + ' days</button>').join('') + '</span>' : '') + '</li>'; }).join('');
+      (i === 0 && !CR ? '<span class="rcNew"><span>' + (r.done ? 'Race again:' : 'New race:') + '</span>' + [25, 50].map(n => '<button type="button" class="rcN' + (n === NPLAYERS ? ' on' : '') + '" data-newrace="' + n + '" data-nd="' + DAYS + '">' + n + ' horses</button>').join('') + '<span>·</span>' + [14, 30].map(n => '<button type="button" class="rcN' + (n === DAYS ? ' on' : '') + '" data-newrace="' + NPLAYERS + '" data-nd="' + n + '">' + n + ' days</button>').join('') + '</span>' : '') + '</li>'; }).join('');
   /* THE FULL RACE REPLAY: a finished race to watch any time, start to finish (with the call, when the sound is on). Pick
      the length and the field; each one is a fresh race, with new horses and a new finish */
+  /* (your clubs' races, to go into; in a club's race, the way back to the sample race) */
+  if(CR) document.getElementById('todayList').insertAdjacentHTML('beforeend', '<li class="rc demo"><span class="rcName">Sample Club Race</span><span class="rcSub">Practice race with made-up horses</span><button class="rcBtn" data-sample="1">▶ Try it</button></li>');
+  (NET.clubs || []).filter(c => !CR || c.id !== CR.id).forEach(c => document.getElementById('todayList').insertAdjacentHTML('beforeend', '<li class="rc"><span class="rcName">' + esc(c.race || 'Club Race') + '</span><span class="rcSub">' + esc(c.name) + ' · ' + (c.members || []).length + ' in</span><button class="rcBtn" data-clubrace="' + esc(c.id) + '">▶ Go</button></li>'));
   document.getElementById('todayList').insertAdjacentHTML('beforeend', '<li class="rc demo" data-demo="1"><span class="rcName">Full Race Replay</span><span class="rcSub">See what a finished race looks like</span>' +
     '<button class="rcBtn" data-watch="1">▶ Watch</button><span class="rcNew rcDm"><span class="dmG"><span>Horses:</span>' +
     [25, 50].map(n => '<button type="button" class="rcN' + (n === DEMO.n ? ' on' : '') + '" data-dn="' + n + '">' + n + '</button>').join('') + '</span><span class="dmG"><span>Days:</span>' +
@@ -4882,7 +4918,7 @@ function setLbl(t){ const el = document.getElementById('progLbl'); if(!document.
   if(el.dataset.t === t) return; el.dataset.t = t; el.innerHTML = '<span class="mq">' + esc(t) + '</span>';
   requestAnimationFrame(() => { const sp = el.firstChild; if(!sp) return; const over = sp.scrollWidth - el.clientWidth;
     if(over > 2){ sp.style.setProperty('--mq', -(over + 12) + 'px'); sp.style.animationDuration = Math.max(4, (over + 12) / 22 + 3) + 's'; sp.classList.add('run'); } }); }
-document.getElementById('pzBack').onclick = () => { if(PZ && PZ.race) showView('puzzle'); else { showView('races'); drawRaces(); } };   // (the phone: back to the puzzle)
+document.getElementById('pzBack').onclick = () => { if(PZ && PZ.race && RACES.includes(PZ.race) && PZ.race.play) showView('puzzle'); else if(RACES[0] && RACES[0].play) startPuzzle(RACES[0]); else { showView('races'); drawRaces(); } };   // (the phone: back to the puzzle)
 function openRace(d){ PRESENT = Math.max(1, Math.min(DAYS, d)); showView('race'); setAuto(false); setBack(false); snapTo(Math.max(0, Math.min(DAYS, d))); updateUI(); }
 const DEMO = (() => { try{ const s = JSON.parse(sessionStorage.getItem('rdd_demo_pick') || 'null'); if(s) return s; }catch(e){} return { n: NPLAYERS, d: 14 }; })();
 document.getElementById('todayList').addEventListener('click', e => {
@@ -4896,6 +4932,8 @@ document.getElementById('todayList').addEventListener('click', e => { const nb =
   if(nb){ e.stopPropagation(); if(!confirm('Start a new ' + nb.dataset.nd + '-day sample race with ' + nb.dataset.newrace + ' horses?')) return;
     try{ sessionStorage.setItem('rdd_horses', nb.dataset.newrace); sessionStorage.setItem('rdd_days', nb.dataset.nd); sessionStorage.setItem('rdd_even', '0'); sessionStorage.setItem('rdd_nosplash', '1'); }catch(e){}
     history.replaceState(null, '', location.pathname + location.search); location.reload(); return; }
+  const sb = e.target.closest('[data-sample]'); if(sb){ try{ sessionStorage.removeItem('rdd_clubrace'); }catch(e){} history.replaceState(null, '', location.pathname); location.reload(); return; }
+  const cb = e.target.closest('[data-clubrace]'); if(cb){ enterClubRace(cb.dataset.clubrace); return; }
   const li = e.target.closest('[data-race]'); if(!li) return; const r = RACES[+li.dataset.race];
   if(r.play) startPuzzle(r);
   else if(r.starts){ li.querySelector('.rcBtn').textContent = r.starts; }
@@ -4911,6 +4949,9 @@ function bagOf(r){ if(!r.bag){ const tot = r === RACES[0] ? DAYS : 30, pool = SE
     while(r.bag.length < tot && pool.length) r.bag.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); r.drew = {}; }
   return r.bag; }
 function wordFor(r){ const bag = bagOf(r); if(r.drew[r.today]) return r.drew[r.today];
+  /* (a club race: today's word stays the same if the game is reopened) */
+  if(r.clubId){ const k = 'rdd_w_' + r.clubId + '_' + r.today; try{ const w0 = localStorage.getItem(k); if(w0) return (r.drew[r.today] = w0); }catch(e){}
+    const w = bag[Math.floor(Math.random() * bag.length)]; try{ localStorage.setItem(k, w); }catch(e){} return (r.drew[r.today] = w); }
   const left = bag.filter(w => !Object.values(r.drew).includes(w)), w = left.length ? left[Math.floor(Math.random() * left.length)] : bag[0];
   return (r.drew[r.today] = w); }
 // (made-up starting words for the days already run)
@@ -4931,6 +4972,10 @@ window.addEventListener('message', e => { const d = e.data || {}; if(e.source !=
 // where your horse runs today's furlong to its new place (in the Acme race; the other made-up races all show that one for now)
 function finishPuzzle(score){ if(!PZ.race) return; const r = PZ.race, d = r === RACES[0] ? r.today : TODAY;
   P[ME].scores[d - 1] = score; P[ME].missed[d - 1] = false; buildST(); plan(); r.play = false; drawRaces();
+  if(r.clubId){ P[ME].played[d - 1] = true; const key = crDate(d);
+    try{ const c = JSON.parse(sessionStorage.getItem('rdd_clubrace')); c.members[0].scores[key] = score; sessionStorage.setItem('rdd_clubrace', JSON.stringify(c)); }catch(e){}
+    const save = () => window.RDDNET && RDDNET.saveScore ? RDDNET.saveScore(r.clubId, key, score).catch(() => {}) : null;
+    if(window.RDDNET && RDDNET.state === 'in') save(); else window.addEventListener('rdd-net', function f(){ if(RDDNET.state === 'in'){ window.removeEventListener('rdd-net', f); save(); } }); }
   // (the final puzzle, as in Wordy Derby: straight on to the whole race, start to finish; any other day: that day's move)
   if(d >= DAYS){ if(r === RACES[0]){ r.done = true; r.finalNew = true; drawRaces(); markReplay(); } openRace(DAYS); flags.add(ME); setTimeout(() => { document.getElementById('fullBtn').click(); if(r === RACES[0]) callArm(); }, 500); return; }   /* (the sample race: everyone else is already in, so the last day's run gets the call) */
   /* EACH DAY'S PUZZLE MOVES THE RACE ONE DAY, as in Wordy Derby: day 1 from the gate to the end of day 1; after that, the
@@ -4938,7 +4983,7 @@ function finishPuzzle(score){ if(!PZ.race) return; const r = PZ.race, d = r === 
   if(d === 1){ openRace(0); PRESENT = 1; flags.add(ME); updateUI(); setTimeout(() => { snapTo(0); setAuto(true); }, 700); }
   else { openRace(d - 1); PRESENT = d; flags.add(ME); waitMove(d); }   /* (5 seconds to find your horse before it moves) */
   /* (the mockup: the next day's puzzle is ready straight away, instead of tomorrow) */
-  if(r === RACES[0] && d < DAYS){ r.today = d + 1; r.play = true; r.moveNew = true; drawRaces(); markReplay(); } }
+  if(r === RACES[0] && !r.clubId && d < DAYS){ r.today = d + 1; r.play = true; r.moveNew = true; drawRaces(); markReplay(); } }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if(g){ showView(g.dataset.go); if(g.dataset.go === 'races') drawRaces(); if(g.dataset.go === 'replay') drawReplay(); if(g.dataset.go === 'records') drawRecords(); }
   const c = e.target.closest('[data-club]'); if(c) openRace(TODAY - 1); const ci = e.target.closest('[data-clubid]'); if(ci) openClub(ci.dataset.clubid); });
 // ---------- THE CLUBS: online (net.js, Firebase). Sign in with Google or an emailed link; start a club; invite people with
@@ -4955,7 +5000,8 @@ const fieldTxt = c => c.field === 'limit' ? 'up to ' + c.limit + ' horses' : 'op
 const myUid = () => NET.user && NET.user.uid, isOwner = c => c && c.owner === myUid();
 /* (your horse and jockey as you've set them on this device; a horse you haven't picked yet is left blank, not the sample's) */
 const mineSaved = () => { try{ return JSON.parse(localStorage.getItem('rdd_mine') || '{}'); }catch(e){ return {}; } };
-const meNow = nm => { const m = mineSaved(), h = m.picked ? m.horse || '' : ''; return { player: nm || m.player || P[ME].player, horse: h, ownName: !!h && !HORSE_NAMES.includes(h), gates: m.gates || { 25: null, 50: null }, col: m.col || null }; };
+const isDefCol = c => !c || (c.coat === '#d4a24c' && c.jersey === '#1f4fb8' && c.cap === '#f2c230');   /* (the sample's palomino: not chosen yet) */
+const meNow = nm => { const m = mineSaved(), h = m.picked ? m.horse || '' : ''; return { player: nm || m.player || P[ME].player, horse: h, ownName: !!h && !HORSE_NAMES.includes(h), gates: m.gates || { 25: null, 50: null }, col: isDefCol(m.col) ? null : m.col }; };
 /* THE SIGN-IN BOX: on My Races, and on the welcome page an invite link lands on */
 let NETMSG = '';
 function acctHtml(join){ const st = NET.state;
@@ -5044,7 +5090,23 @@ function drawClub(){ const c = CLUB, own = isOwner(c);
   document.getElementById('clLeave').hidden = own;
   document.getElementById('clCode').textContent = c.code; document.getElementById('clMsg').textContent = ''; drawQR(); }
 document.getElementById('enterClub').onclick = () => { const c = myOwnClub(); c ? openClub(c.id) : openClubForm(false); };
-document.getElementById('clToRace').onclick = () => { NET.unwatch && NET.unwatch(); openRace(TODAY - 1); };
+/* (in a club's race: once signed in, the players' latest scores are fetched; if anyone has played since, the race opens again with them) */
+if(CR) window.addEventListener('rdd-net', async function f(){ if(NET.state !== 'in' || !NET.getMembers) return; window.removeEventListener('rdd-net', f);
+  try{ const c = await NET.getClub(CR.id), mem = await NET.getMembers(CR.id); if(!c) return;
+    const now = JSON.stringify(mem.map(m => [m.uid, m.scores || {}, m.horse || '', m.player || '']).sort()), was = JSON.stringify(CR.members.map(m => [m.uid, m.scores || {}, m.horse || '', m.player || '']).sort());
+    if(now !== was && document.body.dataset.view !== 'puzzle') goClubRace(c, mem); }catch(e){} });
+/* GOING INTO A CLUB'S RACE: the club and its players (with their scores so far) are saved for this tab, and the game
+   reopens in that race. Today's puzzle comes up if you haven't played it */
+function joinDayOf(m, start){ const j = m.joined && (m.joined.toMillis ? m.joined.toMillis() : m.joined.seconds ? m.joined.seconds * 1000 : +m.joined); if(!j || !start) return 1;
+  const [y, mo, d] = start.split('-').map(Number), t = new Date(j), a = Date.UTC(y, mo - 1, d), b = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.max(1, Math.floor((b - a) / 864e5) + 1); }
+function goClubRace(c, mem){ const by = {}, me = myUid(); mem.forEach(m => { by[m.uid] = m; });
+  const ids = (c.members || []).slice().sort((a, b) => (b === me) - (a === me));
+  const cr = { id: c.id, name: c.name, race: c.race, days: c.days, start: c.start, me,
+    members: ids.map(u => { const m = by[u] || {}; return { uid: u, player: m.player || '', horse: m.horse || '', col: m.col || null, gates: m.gates || null, scores: m.scores || {}, joinDay: joinDayOf(m, c.days === 'month' && isoDay(new Date()).slice(0, 7) !== (c.start || '').slice(0, 7) && isoDay(new Date()) > (c.start || '') ? isoDay(new Date()).slice(0, 7) + '-01' : c.start) }; }) };
+  try{ sessionStorage.setItem('rdd_clubrace', JSON.stringify(cr)); sessionStorage.setItem('rdd_nosplash', '1'); }catch(e){}
+  NET.unwatch && NET.unwatch(); location.hash = 'clubrace'; location.reload(); }
+async function enterClubRace(id){ try{ const c = await NET.getClub(id), mem = await NET.getMembers(id); if(c) goClubRace(c, mem); }catch(e){ alert('Couldn’t open the club’s race: ' + (e.code || e.message)); } }
+document.getElementById('clToRace').onclick = () => { if(CLUB) enterClubRace(CLUB.id); };
 document.getElementById('clEdit').onclick = () => openClubForm(true);
 document.getElementById('clPlayers').addEventListener('click', async e => { const b = e.target.closest('[data-rm]'); if(!b) return; const u = b.dataset.rm, m = CMEM.find(x => x.uid === u) || {};
   if(confirm('Remove ' + (m.player || 'this player') + ' from ' + CLUB.name + '? They won’t be able to join again with the invite.')){ try{ await NET.removeMember(CLUB.id, u); }catch(err){ alert('Couldn’t remove: ' + (err.code || err.message)); } } });
@@ -5057,12 +5119,16 @@ document.getElementById('clShare').onclick = async () => { const l = inviteLink(
   if(navigator.share){ try{ await navigator.share({ title: CLUB.name, text: t, url: l }); clMsg('Invite sent.'); }catch(e){} } else copyLink(); };
 // THE WELCOME PAGE: where an invite link (or a typed code) lands. Sign in, your name, and you're in
 let INV = null;
-async function openWelcome(code, quiet){ INV = { code: String(code || '').trim().toUpperCase() }; const nm = document.getElementById('wlName'), info = document.getElementById('wlInfo'), msg = document.getElementById('wlMsg');
+/* (a code as typed or pasted: any dash, space or none, "ste 8797", "STE–8797", "ste8797" all become STE-8797) */
+const normCode = v => { const s = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), m = /^([A-Z]{3})(\d{4,6})$/.exec(s); return m ? m[1] + '-' + m[2] : String(v || '').trim().toUpperCase(); };
+async function openWelcome(code, quiet){ INV = { code: normCode(code) }; const nm = document.getElementById('wlName'), info = document.getElementById('wlInfo'), msg = document.getElementById('wlMsg');
   if(!quiet){ nm.textContent = 'Looking up the invite…'; info.textContent = ''; document.getElementById('wlForm').hidden = true; document.getElementById('wlDone').hidden = true; msg.textContent = ''; showView('welcome'); }
   drawAcct();
   if(NET.state === 'loading') return;   /* (it looks again when the connection is ready) */
   if(NET.state === 'off'){ nm.textContent = 'Club invite ' + INV.code; info.textContent = ''; return; }
-  if(!/^[A-Z]{3}-\d{4,6}$/.test(INV.code)){ nm.textContent = 'This invite is from the old practice version'; info.textContent = 'Ask the club’s owner to send a new invite.'; return; }
+  if(!/^[A-Z]{3}-\d{4,6}$/.test(INV.code)){ const old = INV.code.length > 20;
+    nm.textContent = old ? 'This invite is from the old practice version' : 'That invite code doesn’t look right';
+    info.textContent = old ? 'Ask the club’s owner to send a new invite from their club page.' : 'A code is 3 letters and 4 numbers, like STE-8797.'; return; }
   let c = null; try{ c = await NET.clubByCode(INV.code); }catch(e){}
   if(!c){ nm.textContent = 'No club found for ' + INV.code; info.textContent = 'Check the code, or ask for a new invite.'; return; }
   INV.club = c; nm.textContent = c.name;
@@ -5131,6 +5197,8 @@ window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow)
    there is none to play). Not after the page restarts itself (a new sample race, a test link, an invite) */
 { const sp = document.getElementById('splash'); let skip = /open|join=|days=|horses=|even=/.test(location.hash);
   try{ if(sessionStorage.getItem('rdd_nosplash')){ skip = true; sessionStorage.removeItem('rdd_nosplash'); } }catch(e){}
+  /* (a club's race: straight to today's puzzle if it's still to play, or else to the track) */
+  if(CR){ const g2 = () => { if(!window.__rddReady) return setTimeout(g2, 100); const r = RACES[0]; if(r.play) startPuzzle(r); else if(!r.starts) openRace(Math.min(DAYS, r.done ? DAYS : r.today - 1)); else { showView('races'); drawRaces(); } }; setTimeout(g2, 300); }
   if(sp){ if(skip) sp.remove();
     else { const t0 = Date.now(), go = () => { if(!window.__rddReady || Date.now() - t0 < 5000) return setTimeout(go, 100);
         sp.classList.add('out'); setTimeout(() => sp.remove(), 450);

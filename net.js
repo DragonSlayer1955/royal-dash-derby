@@ -76,6 +76,9 @@ async function boot(){
   N.watch = (id, cb) => { N.unwatch(); let club = null, mem = [];
     stop.push(onSnapshot(clubRef(id), s => { club = s.exists() ? Object.assign({ id: s.id }, s.data()) : null; cb(club, mem); }, () => cb(null, mem)));
     stop.push(onSnapshot(collection(db, 'clubs', id, 'members'), qs => { mem = qs.docs.map(d => Object.assign({ uid: d.id }, d.data())); if(club) cb(club, mem); }, () => {})); };
+  N.getMembers = async id => (await getDocs(collection(db, 'clubs', id, 'members'))).docs.map(d => Object.assign({ uid: d.id }, d.data()));
+  /* (your score for a day of the club's race: guesses 1 to 6, or 7 for a miss) */
+  N.saveScore = async (id, day, score) => setDoc(memRef(id, N.user.uid), { scores: { [day]: score } }, { merge: true });
   N.unwatch = () => { stop.forEach(f => { try{ f(); }catch(e){} }); stop = []; };
   /* (your horse and jockey, in every club you're in: when you change them in My Stable) */
   N.saveMe = async me => { if(!N.user) return; for(const c of N.clubs){ try{ await setDoc(memRef(c.id, N.user.uid), me, { merge: true }); }catch(e){} } };
