@@ -411,7 +411,7 @@ body.big #bigBoard .bMv,body.duo #bigBoard .bMv{grid-row:1!important}
 body.big:not(.ph) #bigBoard .bSc{font-size:14px}
 body.duo:not(.big) #bigBoard li.br{padding-top:5px;padding-bottom:5px;border-bottom:1px solid #8a6a42}
 /* the phone: the move arrow centered over the day's score; a Back to puzzle button at the right of the message line */
-body.big.ph #bigBoard li.br{grid-template-columns:30px 30px minmax(0,1fr) 34px!important}
+body.big.ph #bigBoard li.br{grid-template-columns:34px minmax(0,1fr) 32px!important}
 body.big.ph #bigBoard .bMv{justify-self:center!important;text-align:center;margin:0!important}
 body.big.ph #bigBoard .bSc{font-size:10px}
 #pzBack{display:none}
@@ -458,6 +458,29 @@ body.ph .recT{font-size:12px}body.ph .recT th{font-size:11px;padding:5px 5px}bod
 .acRow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.acEmail{flex:1;min-width:180px;font:15px Georgia,serif;padding:8px 10px;border-radius:10px;border:2px solid var(--gold);background:#fff}
 .acLink{background:none;border:0;padding:0;color:var(--green);font:700 15px Georgia,serif;text-decoration:underline;cursor:pointer}
 #wlAcct{text-align:left}
+/* THE DAY BOXES in the leaders lists (one per day), in their own column between the names and the flag, stacked in lines */
+.dStr{display:grid;gap:2px;min-width:0;align-content:center}
+.dStr .q{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:3px;border:1px dashed #cdbf92;background:transparent;font:700 9px/1 Georgia,serif;font-style:normal;color:#fff;overflow:hidden}
+.dStr .q[class*=' s']{border:1px solid rgba(0,0,0,.4)}
+.dStr .s1,.dStr .s2,.dStr .s3{background:#2e8b3a}.dStr .s4,.dStr .s5{background:#f0c420;color:#1e1408}
+.dStr .s6,.dStr .s7{background:#8b8a86}.dStr .s7.miss{background:#d62828;color:#000}
+/* the phone's lists: place over average | horse over rider | the day boxes, 13 to a line | the flag (square) */
+#board .sMv{display:none}
+#board li.sr{grid-template-columns:40px minmax(92px,1fr) minmax(0,max-content) 30px!important;grid-template-rows:auto auto!important;column-gap:6px!important}
+#board .sr .sHo{grid-column:2!important;grid-row:1;font-size:14px}#board .sr .sPy{grid-column:2!important;grid-row:2;font-size:12px}
+#board .sr .bFlag{grid-column:4!important;grid-row:1/3!important;width:28px!important;height:28px!important;justify-self:end;font-size:13px}
+#board .sr .dStr{grid-column:3;grid-row:1/3;grid-template-columns:repeat(var(--c),minmax(0,1fr));width:min(calc(var(--c) * 18px), 205px);max-width:100%;min-width:0}
+#board .sr .dStr .q{font-size:8px}
+/* the computer's and big screen's list: the same, with the boxes in as many to a line as fit */
+body.big #bigBoard li.br,body.duo #bigBoard li.br{grid-template-columns:34px minmax(92px,1fr) minmax(0,max-content) 26px!important;grid-template-rows:auto auto!important;column-gap:5px!important}
+body.big #bigBoard .bMv,body.duo #bigBoard .bMv,body.big #bigBoard .bSc,body.duo #bigBoard .bSc{display:none!important}
+body.big #bigBoard .bHo,body.duo #bigBoard .bHo{grid-column:2!important;grid-row:1}body.big #bigBoard .bJk,body.duo #bigBoard .bJk{grid-column:2!important;grid-row:2}
+body.big #bigBoard .bFlag,body.duo #bigBoard .bFlag{grid-column:4!important;grid-row:1/3!important;width:24px!important;height:24px!important;justify-self:end;font-size:11px}
+body.big #bigBoard .dStr,body.duo #bigBoard .dStr{grid-column:3;grid-row:1/3;grid-template-columns:repeat(var(--c),minmax(0,1fr));width:min(calc(var(--c) * 15px), 255px);max-width:100%;min-width:0}
+body.big #bigBoard .dStr .q,body.duo #bigBoard .dStr .q{border-color:#8a7a56;font-size:8px}
+body.big.ph #bigBoard li.br{grid-template-columns:32px minmax(92px,1fr) minmax(0,max-content) 28px!important}
+body.big.ph #bigBoard .dStr{grid-template-columns:repeat(var(--c),minmax(0,1fr));width:min(calc(var(--c) * 18px), 205px);max-width:100%;min-width:0}body.big.ph #bigBoard .dStr .q{font-size:min(8px, calc(130px / var(--c)))}
+body.big.ph #bigBoard .bFlag{width:26px!important;height:26px!important}
 </style>
 </head>
 <body data-view="races">
@@ -4516,17 +4539,21 @@ function updateUI(){
   const list = document.getElementById('board'), top = document.getElementById('bigBoard');
   // a Standings row: place over average | the move | the horse's name across the top, the player's name under it,
   // and the flag button under the name at the right, with the horse's silks color in its corner
+  /* THE DAY BOXES on each row: one square per day of the race, filled in with that day's score as the race goes (1–3 green,
+     4–5 yellow, 6–7 grey; a day not played: red with a black 7); days still to come are an empty grey outline */
+  const strip = p => '<span class="dStr" style="--n:' + DAYS + ';--c:' + Math.ceil(DAYS / 3) + '">' + Array.from({ length: DAYS }, (_, i) => { const sc = i < day ? p.scores[i] : null, ok = Number.isInteger(sc);
+    return '<i class="q' + (ok ? ' s' + sc + (sc === 7 && p.missed[i] ? ' miss' : '') : '') + '" title="Day ' + (i + 1) + (ok ? ': ' + (sc === 7 && p.missed[i] ? 'not played' : sc) : '') + '">' + (ok ? sc : '') + '</i>'; }).join('') + '</span>';
   const card = (p, pl, av, mv) => '<li data-id="' + p.id + '" class="sr' + (p.id === pointerOn ? ' me' : '') + '"><b class="sPl">' + pl + '</b><span class="sAv">' + av + '</span>' +
-    '<span class="sMv">' + mv + '</span><b class="sHo">' + esc(p.horse) + '</b><i class="sPy">' + esc(p.player) + '</i>' + flagBtn(p.id) + '</li>';
+    '<b class="sHo">' + esc(p.horse) + '</b><i class="sPy">' + esc(p.player) + '</i>' + flagBtn(p.id) + strip(p) + '</li>';
   const ps = sortAZ ? P.slice().sort((a, b) => a.horse.localeCompare(b.horse)) : P;
   if(day === 0){ list.innerHTML = tools() + ps.map(p => card(p, '#' + p.num, '', '')).join('');
-    top.innerHTML = tools() + ps.map(p => '<li data-id="' + p.id + '" class="br' + (p.id === pointerOn ? ' me' : '') + '"><span class="bPl">#' + p.num + '</span><span class="bAv"></span><span class="bMv"></span><b class="bHo">' + esc(p.horse) + '</b><i class="bJk">' + esc(p.player) + '</i>' + flagBtn(p.id) + '</li>').join(''); return; }
+    top.innerHTML = tools() + ps.map(p => '<li data-id="' + p.id + '" class="br' + (p.id === pointerOn ? ' me' : '') + '"><span class="bPl">#' + p.num + '</span><span class="bAv"></span><b class="bHo">' + esc(p.horse) + '</b><i class="bJk">' + esc(p.player) + '</i>' + flagBtn(p.id) + strip(p) + '</li>').join(''); return; }
   const s = ST[day], pv = day > 1 ? ST[day - 1] : null;
   const mvTxt = r => { const mv = pv ? pv.by[r.id].place - r.place : 0; return mv > 0 ? '<em class="up">▲' + mv + '</em>' : mv < 0 ? '<em class="dn">▼' + (-mv) + '</em>' : ''; };
   const row = (r, small) => { const p = P[r.id];
     if(!small) return card(p, (r.tied ? 'T' : '') + r.place, r.avg.toFixed(2), mvTxt(r));
     return '<li data-id="' + r.id + '" class="br' + (r.id === pointerOn ? ' me' : '') + '"><span class="bPl">' + (r.tied ? 'T' : '') + r.place + '</span><span class="bAv">' + r.avg.toFixed(2) + '</span>' +
-      '<span class="bMv">' + mvTxt(r) + '</span><span class="bSc' + (P[r.id].missed[day - 1] ? ' miss' : r.last <= 3 ? ' s12' : r.last <= 5 ? ' s35' : ' s67') + '" title="' + (P[r.id].missed[day - 1] ? 'Didn’t play this day’s puzzle' : Number.isInteger(r.last) ? 'This day’s score' : 'Hasn’t played today’s puzzle yet') + '">' + (Number.isInteger(r.last) ? r.last : '–') + '</span><b class="bHo">' + esc(p.horse) + '</b><i class="bJk">' + esc(p.player) + '</i>' + flagBtn(r.id) + '</li>'; };
+      '<b class="bHo">' + esc(p.horse) + '</b><i class="bJk">' + esc(p.player) + '</i>' + flagBtn(r.id) + strip(p) + '</li>'; };
   const rows = sortAZ ? s.rows.slice().sort((a, b) => P[a.id].horse.localeCompare(P[b.id].horse)) : s.rows;
   list.innerHTML = tools() + rows.map(r => row(r)).join('');
   const sc = top.scrollTop; top.innerHTML = tools() + rows.map(r => row(r, true)).join(''); top.scrollTop = sc;   // (the whole field; it scrolls)
@@ -4606,7 +4633,7 @@ function phoneMode(){
   b.classList.toggle('ph', ph);
   // the computer's play screen: the puzzle at the left, the track filling the rest (a narrow window keeps the old pages)
   const duo = !ph && innerWidth >= 1000 && !b.classList.contains('big'); b.classList.toggle('duo', duo);   // (the big screen takes the whole window instead)
-  if(duo){ b.style.setProperty('--lbw', Math.round(Math.max(196, Math.min(innerWidth * .15, 250))) + 'px'); const pw = Math.round(Math.max(400, Math.min(innerWidth * .36, 640))); b.style.setProperty('--pw', pw + 'px'); b.style.setProperty('--pzw', '900px'); b.style.setProperty('--pzs', (pw / 744).toFixed(4));   // (the puzzle column is 744 wide in a 900-wide frame: Wordy Derby's computer layout starts at 900) b.style.setProperty('--tabH', document.getElementById('tabs').offsetHeight + 'px');
+  if(duo){ b.style.setProperty('--lbw', Math.round(Math.max(250, Math.min(innerWidth * .26, 40 + DAYS * 13))) + 'px'); const pw = Math.round(Math.max(400, Math.min(innerWidth * .36, 640))); b.style.setProperty('--pw', pw + 'px'); b.style.setProperty('--pzw', '900px'); b.style.setProperty('--pzs', (pw / 744).toFixed(4));   // (the puzzle column is 744 wide in a 900-wide frame: Wordy Derby's computer layout starts at 900) b.style.setProperty('--tabH', document.getElementById('tabs').offsetHeight + 'px');
     document.getElementById('rpBox').hidden = false; }
   try{ document.getElementById('pzFrame').contentWindow.postMessage({ rdd: 'duo', on: duo }, '*'); }catch(e){} b.classList.toggle('rot', ph && land); b.classList.remove('land');   // (no sideways view: turned sideways it asks to be turned back)
   // the phone's controls: the progress bar up in the green over the track; line 1 the day (or other news), line 2 the
