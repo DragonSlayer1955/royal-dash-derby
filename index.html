@@ -4051,6 +4051,7 @@ function hermE(p1, p2, m0, t){ const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3
 function frame(now){
   requestAnimationFrame(frame);
   if(!geo || !SRC.length) return;
+  if(document.hidden){ lastNow = now; return; }   /* (the app in the background: nothing to draw) */
   if(document.body.dataset.view && document.body.dataset.view !== 'race' && !(document.body.dataset.view === 'puzzle' && document.body.classList.contains('duo'))){ lastNow = now; return; }   // (another page is showing: the track rests)
   if(!bg) buildBg();
   const dt = Math.min(.05, (now - (lastNow || now)) / 1000); lastNow = now;

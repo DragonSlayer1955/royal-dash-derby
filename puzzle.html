@@ -2729,12 +2729,14 @@ let diceBusy = false;   // the die is putting a word in: no gold square until it
 function renderCurrentRow(){
   const row = G.turn.guesses.length;
   if(row>=6) return;
+  if(!Typing.classic) carryGreens();
   syncCursor();   // a new row: the selection starts on its first square
   const gap = nextSlot(), sel = G.turn.done || diceBusy ? null : Typing.classic ? (gap < 5 ? gap : null) : cursorAt != null ? cursorAt : backAt >= 0 ? backAt : holdAt >= 0 ? holdAt : gap < 5 ? gap : stickAt >= 0 ? stickAt : fullAt;
   if(gap < 5){ fullAt = 0; stickAt = -1; }
   for(let c=0;c<5;c++){
     const cell = document.getElementById(`cell-${row}-${c}`);
     cell.textContent = (current[c] || "").trim(); cell.classList.toggle('typed', !!cell.textContent);
+    cell.classList.toggle('g', !Typing.classic && carriedHere(c));   // (a carried green)
     cell.classList.toggle('gap', c === sel);   // the gold outline: the square the next letter goes in
     cell.classList.toggle('pinned', c === sel && c === pinAt && !Typing.classic);   // (held there with ◀: a heavier outline)
   }
@@ -2760,8 +2762,8 @@ const Typing = (() => {
     const t = 'Typing style: ' + NAME[mode] + ' (tap to choose)'; btn.title = t; btn.setAttribute('aria-label', t); }
   const PHONE = () => document.body.classList.contains('phoneP');
   const DESC = {get smart(){ return PHONE()
-      ? 'Each letter moves the gold square one to the right, around the horn. Tap a square or \u25C0 to move it without erasing. Hold a square or \u25C0 to clear it and pin the gold square there, then try letter after letter; tap it again to unpin. Hold a letter key to put that letter in and pin the gold square on it; on a pinned square, hold any letter key to unpin it and move on. ENTER glows green for a valid word.'
-      : 'Each letter you type moves the gold square one to the right, around the horn. Click a square or use the arrow keys to move it without erasing. Backspace clears the square you\'re on and pins the gold square there, so you can try letter after letter. Delete clears the row. ENTER glows green when the row is a real word.'; },
+      ? 'Each letter moves the gold square one to the right, around the horn. Tap a square or \u25C0 to move it without erasing. Hold a square or \u25C0 to clear it and pin the gold square there, then try letter after letter; tap it again to unpin. Hold a letter key to put that letter in and pin the gold square on it; on a pinned square, hold any letter key to unpin it and move on. ENTER glows green for a valid word. After each guess, the green letters drop straight down into the next row for you, so you only type the letters you still need (you can still type over them).'
+      : 'Each letter you type moves the gold square one to the right, around the horn. Click a square or use the arrow keys to move it without erasing. Backspace clears the square you\'re on and pins the gold square there, so you can try letter after letter. Delete clears the row. ENTER glows green when the row is a real word. After each guess, the green letters drop straight down into the next row for you, so you only type the letters you still need (you can still type over them).'; },
     classic: 'Same as other word games: letters go in from left to right. To fix the first one, Backspace erases all the other letters on the way back, so you get to type them all again. Painfully. No going around the horn. No pinning a square to try letter after letter without backspacing each time. ENTER glows green when the row is a valid word.'};
   // the choice: a small card with the two styles; it stays up until one is picked (or it's closed)
   function pick(){
@@ -2871,7 +2873,7 @@ function typingState(){ return {row: cursorRow, cursorAt, cursorFill, fullAt, st
 function restoreTyping(k){ if(!k || !G || !G.turn || G.turn.guesses.length !== k.row) return;
   cursorRow = k.row; cursorAt = k.cursorAt; cursorFill = k.cursorFill; fullAt = k.fullAt; stickAt = k.stickAt; tappedGap = k.tappedGap;
   holdAt = k.holdAt; backAt = k.backAt; gapAt = k.gapAt; pinAt = k.pinAt; opened = k.opened; }
-function syncCursor(){ const row = G && G.turn ? G.turn.guesses.length : -1; if(row !== cursorRow){ cursorRow = row; lastFill = -1; cursorFill = false; if(cursorAt != null) cursorAt = 0; stickAt = -1; tappedGap = false; fullAt = 0; holdAt = -1; backAt = -1; opened.clear(); gapAt = -1; pinAt = -1; } }
+function syncCursor(){ const row = G && G.turn ? G.turn.guesses.length : -1; if(row !== cursorRow){ cursorRow = row; lastFill = -1; cursorFill = false; if(cursorAt != null){ const g = nextSlot(); cursorAt = g < 5 ? g : 0; } stickAt = -1; tappedGap = false; fullAt = 0; holdAt = -1; backAt = -1; opened.clear(); gapAt = -1; pinAt = -1; } }
 function cursorStep(){ if(!G || !G.turn || G.turn.done || Typing.classic) return; syncCursor(); cursorFill = false; cursorAt = cursorAt == null ? Math.min(4, nextSlot()) : (cursorAt + 1) % 5; renderCurrentRow(); }
 // ---- THE RANDOM STARTER (the die): on the first row, the game picks a starting word from Steve's list of strong openers,
 // one this player hasn't used yet in this race, and types it in a letter at a time, half a second apart, in random
@@ -2959,8 +2961,24 @@ const Dice = (() => {
 })();
 // the starting words the die picked (sent unchanged), for underlining
 function rndStartersFor(i, mk){ return gamesFor(i, mk).filter(r => r.rnd).map(r => String(r.starter || '').toUpperCase()); }
+/* GREENS CARRY DOWN (Smart Advance only): after each guess, every green found so far drops straight into the same square
+   of the next row. A carried letter shows green while it's in its square (typed over: plain again; the right letter typed
+   back: green again). The gold square steps over them, so only the missing letters need typing. A row cleared on purpose
+   stays clear (as in Wordy Derby, December 25) */
+let carried = { row: -1, at: [], key: '' };
+const turnKeyOf = t => t ? (t.word || '') + '|' + (t.day || '') : '';
+function knownGreens(t){ const at = ['', '', '', '', '']; (t.guesses || []).forEach(g => { for(let c = 0; c < 5; c++) if(g[c] === t.word[c]) at[c] = g[c]; }); return at; }
+function carryGreens(){ const t = G && G.turn; if(!t || t.done || Typing.classic || t.watching) return;
+  const row = t.guesses.length, key = turnKeyOf(t);
+  if(row < 1 || row >= 6 || (carried.row === row && carried.key === key && carried.touched)) return;   // (a row the player worked stays as they left it)
+  if(current.replace(/ /g, '')) return;
+  const at = knownGreens(t); carried = { row, at, key };
+  if(at.some(Boolean)) current = at.map(ch => ch || ' ').join('').replace(/ +$/, ''); }
+const touchRow = () => { if(G && G.turn && carried.row === G.turn.guesses.length && carried.key === turnKeyOf(G.turn)) carried.touched = true; };
+const carriedHere = i => !!(G && G.turn && carried.row === G.turn.guesses.length && carried.key === turnKeyOf(G.turn) && carried.at[i] && current[i] === carried.at[i]);
+const onlyCarried = () => current.padEnd(5, ' ').split('').every((ch, i) => ch === ' ' || carriedHere(i));
 function addLetter(l){
-  Dice.stop();
+  touchRow(); Dice.stop();
   if(G.turn.done) return;
   syncCursor();
   if(Typing.classic){ cursorAt = null; current = current.replace(/ /g, ''); if(current.length >= 5) return; current += l; FairPlay.letter(current.length); renderCurrentRow(); return; }   // classic: on the end, left to right
@@ -2972,7 +2990,7 @@ function addLetter(l){
   putAt(p, l); gapAt = -1; stickAt = -1; backAt = -1;
   let next;
   if(p === pinAt) next = p;   // (December 5: always one square to the right, round the horn, unless pinned there)
-  else { next = (p + 1) % 5; lastFill = -1; }   // (the 5th square too: round the horn to the first)
+  else { next = (p + 1) % 5; for(let k = 0; k < 4 && next !== p && carriedHere(next); k++) next = (next + 1) % 5; lastFill = -1; }   // (the 5th square too: round the horn to the first; over the carried greens)
   if(next !== p && !emptyAt(p)) opened.delete(p);
   if(cursorAt != null) cursorAt = next; else holdAt = next;
   FairPlay.letter(current.replace(/ /g, '').length); renderCurrentRow();
@@ -2985,7 +3003,7 @@ function workSq(t){ if([0, 1, 2, 3, 4].filter(emptyAt).length <= 2) opened.add(t
 function leaveSq(to){ const from = smartPos(); if(from !== to && from < 5 && !emptyAt(from)) opened.delete(from);
   if(to >= 0 && to < 5 && emptyAt(to) && [0, 1, 2, 3, 4].filter(emptyAt).length <= 2) opened.add(to); }   // a blank picked by hand (two or fewer showing): it's worked on too
 function smartPos(){ const g = nextSlot(); return cursorAt != null ? cursorAt : backAt >= 0 ? backAt : holdAt >= 0 ? holdAt : g < 5 ? g : stickAt >= 0 ? stickAt : fullAt; }
-function removeLetter(){ Dice.stop(); if(G.turn.done) return; syncCursor(); cursorFill = false;
+function removeLetter(){ touchRow(); Dice.stop(); if(G.turn.done) return; syncCursor(); cursorFill = false;
   if(Typing.classic){ cursorAt = null; current = current.replace(/ /g, ''); }
   else {   // smart advance: each press clears one square going left (the outlined one if it has a letter, else the one before
     // it), and from the first square it carries on from the last: A, then E, D, C ... for as long as it's pressed
@@ -3020,7 +3038,7 @@ function moveLeft(){ Dice.stop(); if(!G || !G.turn || G.turn.done) return; syncC
   const t = (smartPos() + 4) % 5; leaveSq(t); pinAt = -1;
   if(fineMouse()) cursorAt = t; else backAt = t; holdAt = -1; gapAt = -1; stickAt = -1;
   renderCurrentRow(); }
-function clearCurrentRow(){ Dice.stop(); if(G.turn.done) return; if(current.length) FairPlay.edit('c'); current = ""; gapAt = -1; pinAt = -1; fullAt = 0; stickAt = -1; tappedGap = false; holdAt = -1; backAt = -1; opened.clear(); if(cursorAt != null) cursorAt = 0; renderCurrentRow(); }
+function clearCurrentRow(){ touchRow(); Dice.stop(); if(G.turn.done) return; if(current.length) FairPlay.edit('c'); current = ""; gapAt = -1; pinAt = -1; fullAt = 0; stickAt = -1; tappedGap = false; holdAt = -1; backAt = -1; opened.clear(); if(cursorAt != null) cursorAt = 0; renderCurrentRow(); }
 // tap a letter in the row you're typing to blank that square
 function blankSquare(c){
   if(!G || !G.turn || G.turn.done || Typing.classic) return;
@@ -3124,9 +3142,9 @@ function submitGuess(){ if(T.done) return;
   if(T.guesses.includes(guess)){ msg.textContent = "You already guessed " + guess + " this game — try a different word."; return; }
   if(T.guesses.length === 0){ T.rnd = !!(Dice.word && guess === Dice.word); Dice.forget(); }
   const row = T.guesses.length, res = scoreAgainst(guess, T.word);
-  for(let c = 0; c < 5; c++){ const cell = $(`cell-${row}-${c}`); cell.textContent = guess[c]; cell.classList.remove('gap', 'pinned'); cell.classList.add(res[c]); setKeyState(guess[c], res[c]); }
+  for(let c = 0; c < 5; c++){ const cell = $(`cell-${row}-${c}`); cell.textContent = guess[c]; cell.classList.remove('gap', 'pinned', 'g'); cell.classList.add(res[c]); setKeyState(guess[c], res[c]); }
   T.guesses.push(guess); if(T.guesses.length === 1){ T.used.push(guess); UsedWords.render(); }
-  current = ''; msg.textContent = '';
+  current = ''; msg.textContent = ''; carryGreens();
   if(guess === T.word) winBlink(row, false, T.guesses.length);
   else if(T.guesses.length >= 6) winBlink(row, true, 7);
   else renderCurrentRow(); }
@@ -3222,7 +3240,7 @@ const UsedWords = (() => {
 function start(d){
   { const n = $('noPuz'); if(n) n.hidden = true; }
   Object.assign(T, { word: d.word, guesses: [], done: false, used: (d.used || []).slice(), jockey: d.jockey, total: d.total, day: d.day, race: d.race, date: d.race + '|' + d.day, score: 0, rnd: false });
-  current = ''; triedInvalid = new Set(); cursorRow = -1; gapAt = -1; fullAt = 0; stickAt = -1; tappedGap = false; pinAt = -1;
+  current = ''; carried = { row: -1, at: [], key: '' }; triedInvalid = new Set(); cursorRow = -1; gapAt = -1; fullAt = 0; stickAt = -1; tappedGap = false; pinAt = -1;
   $('giLeague').textContent = d.race; $('giStable').textContent = d.stable; $('giJockey').textContent = d.jockey; $('giHorse').textContent = d.horse;
   $('dateBox').innerHTML = '<span class="dbTwo">Puzzle ' + d.day + ' of ' + d.total + '<br>' + d.date + '</span>';
   $('nextPuzzleBtn').disabled = !d.next;
