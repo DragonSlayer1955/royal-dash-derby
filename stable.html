@@ -404,6 +404,11 @@ header h1.sg-lights.hasOrn{padding-left:2.2em!important;padding-right:2.2em!impo
 .gtStall.taken{background:#b9b5ab;color:#6e6a60;cursor:not-allowed}
 .gtStall.mine:hover{background:#ffd21f}
 .gtDoors{writing-mode:vertical-rl;font:700 13px var(--body);color:#1d5c25;letter-spacing:.06em}
+#onPick{position:fixed;inset:0;z-index:300;background:rgba(10,6,2,.6);display:flex;align-items:center;justify-content:center;padding:12px}#onPick[hidden]{display:none}
+.onCard{max-width:460px}.onBtn{margin:6px 0 8px}.onLbl{display:block;font:700 14px var(--body);color:#1d5c25;margin:8px 0 4px}
+#onName:disabled{background:#e2ded4;border-color:#d2cdc0;cursor:not-allowed}
+#onName{width:100%;box-sizing:border-box;font:600 17px var(--body);padding:8px 10px;border:2px solid #c9b77a;border-radius:8px;margin-bottom:8px}
+#onSave{margin-top:4px}#onSave:disabled{background:#b9b9b9;border-color:#8f8f8f;color:#3a3a3a;cursor:default;filter:none}
 #hnPick{position:fixed;inset:0;z-index:300;background:rgba(10,6,2,.6);display:flex;align-items:center;justify-content:center;padding:12px}
 #hnPick[hidden]{display:none}
 .hnCard{position:relative;background:#fbf6e6;border:4px solid var(--gold);border-radius:12px;padding:16px 16px 18px;max-width:760px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.5)}
@@ -987,17 +992,18 @@ function buildGroup(el, list){
 // ---- THE HORSE NAMES: 179 names to choose from. A name someone has chosen is greyed out and locked for everyone else.
 // (For now, "someone" is the made-up players: the race page sends their horses' names, and a few more stand in for
 // players in other clubs. Each name will have its own call, recorded later.)
-const HORSE_NAMES = ["Ace High", "Ah-day Maria", "Amber Falcon", "Angel Ty", "Bandit", "Bandit King", "Bankrupt", "Baron Sky", "Ben Morse", "Black Pearl", "Blazing Saddle", "Blue Ribbon", "Bold Ruler", "Bolt’n Ralph", "Bonded Out", "Brave Heart", "Breezy Boy", "Broken Arrow", "Cannon Fire", "Canyon Echo", "Cash’n In", "Cedar Run", "Citation", "Cobalt Comet", "Cold Dice", "Cool Hand", "Crack Down", "Crazy Fox", "Crimson Tide", "Dark Horse", "Delta Dawn", "Devil Dog", "Diamond Jim", "Dire Straits", "Doing Fine", "Double Down", "Easy Ace", "Emerald Isle", "Esther Ruth", "Fall Out", "Fast Forward", "Firestorm", "Fleet Street", "Fools Gold", "Forget Me-Not", "Free Spirit", "Frost Bite", "Gate Keeper", "Golden Boy", "Golden Way", "Gone Wild", "Got Rhythm", "Gotta Ghost", "Gritty Pace", "Happy Lad", "Hard Candy", "Hard Cider", "Hero Up", "High Noon", "High Roller", "Honey Badger", "Hot Breeze", "Icy Wind", "Iron Horse", "Ivory Jones", "Jackpot Jenny", "John Hyde", "Just Lucky", "Just Rusty", "Kelso", "Kennesaw", "Legend", "Lets Tango", "Lone Wolf", "Long Shot", "Long Time", "Lucky Dime", "Lucky Not", "Lunar Hawk", "Mad Hatter", "Mad Randy", "Maid'n Rock", "Majesty", "Man o’ War", "Marble Head", "Mazy Star", "Midnight", "Midnight Run", "Mist Runner", "Misty May", "Mocha Joe", "Monarch", "Money Struck", "Moon Shine", "Morning Glory", "Musty Fog", "Native Dancer", "Night Owl", "Noble Spirit", "Nomad", "Noor", "Northern Star", "Not Cold", "Ocean Tide", "Onyx", "Opal Sky", "Outlaw", "Overload", "Pepper Please", "Phantom", "Phar Lap", "Poor Boy", "Prairie Girl", "Queen Me", "Quick Silver", "Ranger", "Rapid Fire", "Raven Moon", "Real Deal", "Rebel Yell", "Red Fury", "Risky Venture", "River Run", "Rocket", "Rocky Road", "Rogue Wave", "Rogue’s Hollow", "Royal Dash", "Ruby Red", "Runaway", "Rustic Jewel", "Sable Glory", "Sapphire Sky", "Scary Time", "Sea Swell", "Seabiscuit", "Sentinel Jade", "Shadow", "Shadow Dancer", "Shock Rock", "Silk Road", "Silver Streak", "Snake Bit", "Sneaky Quiet", "Spring Fever", "Steel Magnolia", "Stone Cold", "Storm Catcher", "Straight Ahead", "Straight Flush", "Sugar Maple", "Sugar Rush", "Sweep Away", "Sysonby", "Thin Line", "Thunder Bolt", "Thunder Struck", "Tiger Eye", "Trigger", "True Cadence", "Twilight", "Urban Life", "Velvet Rose", "Velvet Ways", "Victorian Elegy", "Victory Lane", "War Admiral", "Wave Rider", "Whoopsie Daisy", "Wild Fire", "Wild Gambit", "Wild Train", "Willow", "Wind Dancer", "Winning Streak", "Winter Pain", "Wiz Kid", "Wrong Way", "Zephyr"];
+const HORSE_NAMES = ["Ace High", "Ah-day Maria", "Amber Falcon", "Angel Ty", "Bandit", "Bandit King", "Bankrupt", "Baron Sky", "Ben Morse", "Black Pearl", "Blazing Saddle", "Blue Ribbon", "Bold Ruler", "Bolt’n Ralph", "Bonded Out", "Brave Heart", "Breezy Boy", "Broken Arrow", "Cannon Fire", "Canyon Echo", "Cash’n In", "Cedar Run", "Citation", "Cobalt Comet", "Cold Dice", "Cool Hand", "Crack Down", "Crazy Fox", "Crimson Tide", "Dark Horse", "Delta Dawn", "Devil Dog", "Diamond Jim", "Dire Straits", "Doing Fine", "Double Down", "Easy Ace", "Emerald Isle", "Enduryn", "Esther Ruth", "Fall Out", "Fast Forward", "Firestorm", "Fleet Street", "Fools Gold", "Forget Me-Not", "Free Spirit", "Frost Bite", "Gate Keeper", "Golden Boy", "Golden Way", "Gone Wild", "Got Rhythm", "Gotta Ghost", "Gritty Pace", "Happy Lad", "Hard Candy", "Hard Cider", "Hero Up", "High Noon", "High Roller", "Honey Badger", "Hot Breeze", "Icy Wind", "Iron Horse", "Ivory Jones", "Jackpot Jenny", "John Hyde", "Just Lucky", "Just Rusty", "Kelso", "Kennesaw", "Legend", "Lets Tango", "Lone Wolf", "Long Shot", "Long Time", "Lucky Dime", "Lucky Not", "Lunar Hawk", "Mad Hatter", "Mad Randy", "Maid'n Rock", "Majesty", "Man o’ War", "Marble Head", "Mazy Star", "Midnight", "Midnight Run", "Mist Runner", "Misty May", "Mocha Joe", "Monarch", "Money Struck", "Moon Shine", "Morning Glory", "Musty Fog", "Native Dancer", "Night Owl", "Noble Spirit", "Nomad", "Noor", "Northern Star", "Not Cold", "Ocean Tide", "Onyx", "Opal Sky", "Outlaw", "Overload", "Pepper Please", "Phantom", "Phar Lap", "Poor Boy", "Prairie Girl", "Queen Me", "Quick Silver", "Ranger", "Rapid Fire", "Raven Moon", "Real Deal", "Rebel Yell", "Red Fury", "Risky Venture", "River Run", "Rocket", "Rocky Road", "Rogue Wave", "Rogue’s Hollow", "Royal Dash", "Ruby Red", "Runaway", "Rustic Jewel", "Sable Glory", "Sapphire Sky", "Scary Time", "Sea Swell", "Seabiscuit", "Sentinel Jade", "Shadow", "Shadow Dancer", "Shock Rock", "Silk Road", "Silver Streak", "Snake Bit", "Sneaky Quiet", "Spring Fever", "Steel Magnolia", "Stone Cold", "Storm Catcher", "Straight Ahead", "Straight Flush", "Sugar Maple", "Sugar Rush", "Sweep Away", "Sysonby", "Thin Line", "Thunder Bolt", "Thunder Struck", "Tiger Eye", "Trigger", "True Cadence", "Twilight", "Urban Life", "Velvet Rose", "Velvet Ways", "Victorian Elegy", "Victory Lane", "War Admiral", "Wave Rider", "Whoopsie Daisy", "Wild Fire", "Wild Gambit", "Wild Train", "Willow", "Wind Dancer", "Winning Streak", "Winter Pain", "Wiz Kid", "Wrong Way", "Zephyr"];
 let TAKEN = new Set();
 { let x = 9137; const r = () => (x = (x * 16807) % 2147483647) / 2147483647;   // (a few made-up players elsewhere)
   for(let i = 0; i < 16; i++) TAKEN.add(HORSE_NAMES[Math.floor(r() * HORSE_NAMES.length)]); }
 function openNamePick(){ let pk = document.getElementById('hnPick');
   if(!pk){ pk = document.createElement('div'); pk.id = 'hnPick'; pk.innerHTML = '<div class="hnCard" role="dialog" aria-modal="true" aria-labelledby="hnTitle"><button type="button" class="hnX" aria-label="Close">&times;</button>' +
-      '<h2 id="hnTitle">Choose your horse’s name</h2><p class="hnSub">A name another player has chosen is greyed out.</p><div class="hnGrid"></div></div>';
+      '<h2 id="hnTitle">Choose your horse’s name</h2><button type="button" class="hnBtn onBtn" id="onOpen">✎ Give your horse its own name</button><p class="hnSub">Or choose one of these. A name another player has chosen is greyed out.</p><div class="hnGrid"></div></div>';
     document.body.appendChild(pk);
     pk.addEventListener('click', e => { if(e.target === pk || e.target.closest('.hnX')){ pk.hidden = true; return; }
+      if(e.target.closest('#onOpen')){ pk.hidden = true; openOwnName(); return; }
       const b = e.target.closest('.hnName'); if(!b || b.disabled) return;
-      pick.horseName = b.dataset.n; save(); names(); tellGame(); pk.hidden = true; }); }
+      pick.horseName = b.dataset.n; pick.ownName = false; save(); names(); tellGame(); pk.hidden = true; }); }
   const mine = pick.horseName;
   pk.querySelector('.hnGrid').innerHTML = HORSE_NAMES.map(n => { const taken = TAKEN.has(n) && n !== mine;
     return '<button type="button" class="hnName' + (n === mine ? ' mine' : '') + (taken ? ' taken' : '') + '" data-n="' + n + '"' + (taken ? ' disabled title="Already chosen by another player"' : '') + '>' + n + '</button>'; }).join('');
@@ -1017,6 +1023,8 @@ function openGatePick(){ let gp = document.getElementById('gtPick');
     document.body.appendChild(gp);
     gp.addEventListener('click', e => { if(e.target === gp || e.target.closest('.hnX')){ gp.hidden = true; return; }
       const b = e.target.closest('.gtStall'); if(!b || b.disabled) return; const k = +b.dataset.k, n = +b.closest('.gtGrid').dataset.n;
+      if(pick.ownName && GATE.mine[n] !== k && GATE.mine[n] != null){ GATE.mine[n] = k; toGame({ type: 'rdd-gatepick', stall: k, n }); drawGatePick(); return; }   /* (your own name: tap another stall to move) */
+      if(pick.ownName && GATE.mine[n] === k){ const s = document.getElementById('gtSub'); s.textContent = 'Your horse’s own name needs a stall in each gate: tap another stall to move to it.'; s.classList.add('warn'); return; }
       if(GATE.mine[n] === k) GATE.mine[n] = null;   // (tapped again: given up)
       else if(GATE.mine[n] != null){ const s = document.getElementById('gtSub'); s.textContent = 'Tap your gold stall in that gate first to give it up, then choose another.'; s.classList.add('warn'); return; }
       else GATE.mine[n] = k;
@@ -1033,6 +1041,45 @@ function drawGatePick(){ const s = document.getElementById('gtSub'); if(!s) retu
     g.innerHTML = h; }); }
 window.addEventListener('message', e => { const m = e.data || {}; if(m.type === 'rdd-gate'){ GATE = { taken: m.taken || [], n: m.n || 50, mine: { 25: m.mine25 == null ? null : m.mine25, 50: m.mine50 == null ? null : m.mine50 } }; drawGatePick(); } });
 document.getElementById('btnGate').addEventListener('click', openGatePick);
+/* ---- YOUR HORSE'S OWN NAME: a name of the player's own isn't on the race call's recording, so the caller announces the
+   horse by its stall number ("Horse 22"). So an own name takes a stall in each gate (one for 25-horse races, one for
+   50-horse races): the name is saved only when it has both, and the player knows which number is theirs */
+let ON = null;   /* (the choice being made: { name, 25, 50 }) */
+function openOwnName(){ let op = document.getElementById('onPick');
+  if(!op){ op = document.createElement('div'); op.id = 'onPick'; op.innerHTML = '<div class="hnCard gtCard onCard" role="dialog" aria-modal="true" aria-labelledby="onTitle"><button type="button" class="hnX" aria-label="Close">&times;</button>' +
+      '<h2 id="onTitle">Give your horse its own name</h2>' +
+      '<p class="hnSub onWhy">The race caller can’t say a name of your own, so your horse is called by its stall number: <b>“Horse 22”</b>. First pick a stall in <b>each</b> gate: one from 1–25, one from 1–50. Your horse’s name still shows on its flag and everywhere else.</p>' +
+      '<div class="gtWrap"><div class="gtCol"><div class="gtHead">25-horse races</div><div class="gtGrid g25" data-n="25"></div></div>' +
+      '<div class="gtCol"><div class="gtHead">50-horse races</div><div class="gtGrid g50" data-n="50"></div></div>' +
+      '<div class="gtDoors">Doors open this way &#9654;</div></div>' +
+      '<p class="hnSub" id="onSub"></p><label class="onLbl" for="onName">Type your horse’s name here</label><input type="text" id="onName" maxlength="20" autocomplete="off" spellcheck="false" disabled>' +
+      '<button type="button" class="hnBtn" id="onSave" disabled>Save my horse’s name</button></div>';
+    document.body.appendChild(op);
+    op.querySelector('#onName').addEventListener('input', e => { ON.name = e.target.value; drawOwn(); });
+    op.addEventListener('click', e => { if(e.target === op || e.target.closest('.hnX')){ op.hidden = true; return; }
+      const b = e.target.closest('.gtStall'); if(b && !b.disabled){ const n = +b.closest('.gtGrid').dataset.n, k = +b.dataset.k; ON[n] = ON[n] === k ? null : k; drawOwn(); return; }
+      if(e.target.closest('#onSave') && ownReady()){ const nm = ON.name.trim().replace(/\s+/g, ' '), hit = HORSE_NAMES.find(h => h.toLowerCase() === nm.toLowerCase());
+        pick.horseName = hit || nm; pick.ownName = !hit;
+        [25, 50].forEach(n => { GATE.mine[n] = ON[n]; toGame({ type: 'rdd-gatepick', stall: ON[n], n }); });
+        save(); names(); tellGame(); drawGatePick(); op.hidden = true; } }); }
+  ON = { name: pick.ownName ? (pick.horseName || '') : '', 25: GATE.mine[25], 50: GATE.mine[50] };
+  op.querySelector('#onName').value = ON.name; drawOwn(); op.hidden = false; op.querySelector('.hnCard').scrollTop = 0; }
+function ownClash(){ const nm = (ON.name || '').trim().toLowerCase(); const h = HORSE_NAMES.find(x => x.toLowerCase() === nm); return h && TAKEN.has(h) && h !== pick.horseName ? h : null; }
+function ownReady(){ return (ON.name || '').trim().length >= 2 && ON[25] != null && ON[50] != null && !ownClash(); }
+function drawOwn(){ const s = document.getElementById('onSub'); if(!s) return;
+  [25, 50].forEach(n => { const g = document.querySelector('#onPick .g' + n); let h = '';
+    const order = []; for(let r = 0; r < 25; r++){ if(n === 50) order.push(25 + r); order.push(r); }
+    order.forEach(k => { const mine = ON[n] === k, taken = !mine && GATE.n === n && GATE.taken.includes(k) && GATE.mine[n] !== k;
+      h += '<button type="button" class="gtStall' + (mine ? ' mine' : '') + (taken ? ' taken' : '') + '" data-k="' + k + '"' + (taken ? ' disabled title="Taken by another player"' : '') + '>' + (k + 1) + '</button>'; });
+    g.innerHTML = h; });
+  const nm = (ON.name || '').trim(), c = ownClash(); s.classList.toggle('warn', !!c);
+  const both = ON[25] != null && ON[50] != null, inp = document.getElementById('onName'), was = inp.disabled; inp.disabled = !both;
+  if(both && was) setTimeout(() => inp.focus({ preventScroll: true }), 30);   /* (both stalls picked: the name box opens) */
+  s.innerHTML = !both ? 'Tap a stall in ' + (ON[25] == null && ON[50] == null ? 'each gate' : ON[25] == null ? 'the 25-horse gate too' : 'the 50-horse gate too') + '. Then the name box opens.'
+    : c ? '“' + c + '” is already another player’s horse. Try another name.'
+    : !nm ? 'Now type your horse’s name. You’ll be called <b>“Horse ' + (ON[25] + 1) + '”</b> in 25-horse races and <b>“Horse ' + (ON[50] + 1) + '”</b> in 50-horse races.'
+    : 'You’ll be called <b>“Horse ' + (ON[25] + 1) + '”</b> in 25-horse races and <b>“Horse ' + (ON[50] + 1) + '”</b> in 50-horse races.';
+  document.getElementById('onSave').disabled = !ownReady(); }
 function names(){
   document.getElementById('nmHorse').textContent = pick.horseName || 'Unnamed horse';
   document.getElementById('nmJockey').textContent = 'Jockey: ' + (pick.jockeyName || 'Unnamed');

@@ -2291,6 +2291,7 @@ body:not(.phoneP) #padBtns #sharePuz[hidden]{visibility:visible;display:flex;bac
 /* (Royal Dash Derby) the phone too: the share button always in its place, greyed out until there's a result to share */
 body.phoneP #sharePuz[hidden]{display:flex;background:#b9b9b9;border-color:#8f8f8f;color:#3a3a3a;opacity:1;pointer-events:none;cursor:default}
 
+#noPuz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;background:rgba(217,217,217,.88);border-radius:8px;z-index:5;font:15px Georgia,serif;color:#2a1a08}#noPuz b{font-size:20px;color:#14532d}#noPuz span b{font-size:inherit}#noPuz[hidden]{display:none}
 </style>
 <style>
 /* ROYAL DASH DERBY: Wordy Derby's own puzzle (its styles above, copied as they are), shown alone in the page */
@@ -2353,6 +2354,9 @@ body.duo #racePane{padding:12px 6px 20px 16px}body.duo #rcBox{align-self:stretch
   </div>
 </div>
 <script>
+/* (the puzzle only works inside the game, which hands it the day's word: opened on its own, by a link or a bookmark,
+   it goes to the game instead) */
+if(window.parent === window){ location.replace('./'); }
 // the word lists, from Wordy Derby: the secret words (no plurals ending in S, none ending in ED) and the valid guesses
 const SECRET_WORDS = [
   "CRANE","PLANT","GHOST","BRAVE","STONE","FLAME","RIVER","CLOUD","SWORD","MARSH","TIGER","OCEAN","FRESH","GLASS","TRUCK",
@@ -2497,7 +2501,7 @@ const VALID_GUESSES = new Set(DICTIONARY_BLOB.match(/.{5}/g)); SECRET_WORDS.forE
 // (its server, races, tips). The race page (the parent) sends the day's race and word; this page sends back the score. =====
 let current = '', triedInvalid = new Set(), gapAt = -1;
 const replayOn = false, testRunning = false, betaMode = false, nextPressAt = 0;
-const T = { word: '', guesses: [], done: false, player: 0, date: 'today', watching: false, used: [], jockey: '' };
+const T = { word: '', guesses: [], done: true, player: 0, date: 'today', watching: false, used: [], jockey: '' };
 const G = { turn: T, set: 'rdd', gameDate: '' };
 const $ = id => document.getElementById(id);
 function busy(){ return false; }
@@ -2540,7 +2544,7 @@ const ShareRes = (() => { let circ = null;
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   function text(){ const em = { g: '🟩', y: '🟨', b: '⬛' }; return 'Royal Dash Derby · ' + T.race + ' · Day ' + T.day + ' ' + (T.score < 7 ? T.score : 'X') + '/6\n' + T.guesses.map(g => scoreAgainst(g, T.word).map(m => em[m]).join('')).join('\n'); }
   function share(){ const t = text(); if(navigator.share) navigator.share({ text: t }).catch(() => {}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(() => { $('result').textContent = 'Copied: paste it anywhere.'; }).catch(() => {}); }
-  function refresh(){ if(circ) circ.hidden = !T.done; }
+  function refresh(){ if(circ) circ.hidden = !(T.done && T.word); }
   function circle(){ if(!circ){ circ = document.createElement('button'); circ.type = 'button'; circ.id = 'sharePuz'; circ.hidden = true; circ.title = 'Share today’s result (the colors only, never the letters)';
       circ.setAttribute('aria-label', 'Share today’s result'); circ.innerHTML = ICON; circ.addEventListener('click', share); } refresh(); return circ; }
   return { circle, refresh, share }; })();
@@ -3216,6 +3220,7 @@ const UsedWords = (() => {
 })();
 // ---- a new puzzle, from the race page ----
 function start(d){
+  { const n = $('noPuz'); if(n) n.hidden = true; }
   Object.assign(T, { word: d.word, guesses: [], done: false, used: (d.used || []).slice(), jockey: d.jockey, total: d.total, day: d.day, race: d.race, date: d.race + '|' + d.day, score: 0, rnd: false });
   current = ''; triedInvalid = new Set(); cursorRow = -1; gapAt = -1; fullAt = 0; stickAt = -1; tappedGap = false; pinAt = -1;
   $('giLeague').textContent = d.race; $('giStable').textContent = d.stable; $('giJockey').textContent = d.jockey; $('giHorse').textContent = d.horse;
@@ -3227,6 +3232,9 @@ function start(d){
 window.addEventListener('message', e => { const d = e.data || {}; if(d.rdd === 'start') start(d); });
 window.addEventListener('resize', phoneFit);
 buildGrid(); buildKeyboard(); phoneFit();
+/* until the game hands over a word (a race's ▶ Play), there's no puzzle: a note over the empty board, and no typing */
+{ const g = $('grid'), n = document.createElement('div'); n.id = 'noPuz'; n.innerHTML = '<b>No puzzle right now</b><span>Today\u2019s puzzle opens from <i>My Races</i>: tap <b>\u25B6 Play</b> on a race.</span>';
+  g.parentNode.style.position = 'relative'; g.parentNode.appendChild(n); }
 parent.postMessage({ rdd: 'ready' }, '*');
 
 </script>
