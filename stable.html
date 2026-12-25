@@ -1065,17 +1065,19 @@ function openOwnName(){ let op = document.getElementById('onPick');
   ON = { name: pick.ownName ? (pick.horseName || '') : '', 25: GATE.mine[25], 50: GATE.mine[50] };
   op.querySelector('#onName').value = ON.name; drawOwn(); op.hidden = false; op.querySelector('.hnCard').scrollTop = 0; }
 function ownClash(){ const nm = (ON.name || '').trim().toLowerCase(); const h = HORSE_NAMES.find(x => x.toLowerCase() === nm); return h && TAKEN.has(h) && h !== pick.horseName ? h : null; }
-function ownReady(){ return (ON.name || '').trim().length >= 2 && ON[25] != null && ON[50] != null && !ownClash(); }
+const ownBad = () => { try{ return !!(parent.__badWords && parent.__badWords(ON.name || '')); }catch(e){ return false; } };   /* (bad language: checked by the game) */
+function ownReady(){ return (ON.name || '').trim().length >= 2 && ON[25] != null && ON[50] != null && !ownClash() && !ownBad(); }
 function drawOwn(){ const s = document.getElementById('onSub'); if(!s) return;
   [25, 50].forEach(n => { const g = document.querySelector('#onPick .g' + n); let h = '';
     const order = []; for(let r = 0; r < 25; r++){ if(n === 50) order.push(25 + r); order.push(r); }
     order.forEach(k => { const mine = ON[n] === k, taken = !mine && GATE.n === n && GATE.taken.includes(k) && GATE.mine[n] !== k;
       h += '<button type="button" class="gtStall' + (mine ? ' mine' : '') + (taken ? ' taken' : '') + '" data-k="' + k + '"' + (taken ? ' disabled title="Taken by another player"' : '') + '>' + (k + 1) + '</button>'; });
     g.innerHTML = h; });
-  const nm = (ON.name || '').trim(), c = ownClash(); s.classList.toggle('warn', !!c);
+  const nm = (ON.name || '').trim(), c = ownClash(); s.classList.toggle('warn', !!c || ownBad());
   const both = ON[25] != null && ON[50] != null, inp = document.getElementById('onName'), was = inp.disabled; inp.disabled = !both;
   if(both && was) setTimeout(() => inp.focus({ preventScroll: true }), 30);   /* (both stalls picked: the name box opens) */
   s.innerHTML = !both ? 'Tap a stall in ' + (ON[25] == null && ON[50] == null ? 'each gate' : ON[25] == null ? 'the 25-horse gate too' : 'the 50-horse gate too') + '. Then the name box opens.'
+    : ownBad() ? 'That name has language that isn’t allowed. Try another name.'
     : c ? '“' + c + '” is already another player’s horse. Try another name.'
     : !nm ? 'Now type your horse’s name. You’ll be called <b>“Horse ' + (ON[25] + 1) + '”</b> in 25-horse races and <b>“Horse ' + (ON[50] + 1) + '”</b> in 50-horse races.'
     : 'You’ll be called <b>“Horse ' + (ON[25] + 1) + '”</b> in 25-horse races and <b>“Horse ' + (ON[50] + 1) + '”</b> in 50-horse races.';

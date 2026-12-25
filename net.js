@@ -23,7 +23,7 @@ async function boot(){
     A = auth; F = fs; N._app = app.initializeApp(firebaseConfig); }
   catch(e){ N.state = 'off'; N.err = 'load'; tell('state'); return; }
   const auth = A.getAuth(N._app), db = F.getFirestore(N._app);
-  const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, onSnapshot, arrayUnion, arrayRemove, serverTimestamp } = F;
+  const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, onSnapshot, arrayUnion, arrayRemove, serverTimestamp, limit } = F;
 
   /* ---- SIGNING IN ---- */
   N.signInGoogle = async () => { const pv = new A.GoogleAuthProvider(); pv.setCustomParameters({ prompt: 'select_account' });
@@ -51,7 +51,34 @@ async function boot(){
   N.loadClubs = async () => { if(!N.user){ N.clubs = []; return []; }
     const qs = await getDocs(query(collection(db, 'clubs'), where('members', 'array-contains', N.user.uid)));
     N.clubs = qs.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => (b.owner === N.user.uid) - (a.owner === N.user.uid) || String(a.name).localeCompare(b.name));
+    /* (your own scores in each club: whether today's puzzle is done) */
+    N.mine = {}; await Promise.all(N.clubs.map(async c => { try{ const s = await getDoc(memRef(c.id, N.user.uid)); N.mine[c.id] = s.exists() ? (s.data().scores || {}) : {}; }catch(e){ N.mine[c.id] = {}; } }));
     tell('clubs'); return N.clubs; };
+  /* ALL CLUBS: every club, for the list to find one in */
+  N.loadAll = async () => { const qs = await getDocs(query(collection(db, 'clubs'), limit(400))); N.all = qs.docs.map(d => Object.assign({ id: d.id }, d.data())); tell('all'); return N.all; };
+  /* INVITES: clubs/{id}/invites/{email} (the club's invite list, for its players to see), and invites/{email__club} (so the
+     person invited finds it when they sign in with that email). Signing in puts you in every club you were invited to */
+  const lower = e => String(e || '').trim().toLowerCase();
+  N.invite = async (club, email, byName) => { const e = lower(email), u = N.user.uid, at = serverTimestamp();
+    await setDoc(doc(db, 'clubs', club.id, 'invites', e), { email: e, by: u, byName: byName || '', at, status: 'waiting' });
+    await setDoc(doc(db, 'invites', e + '__' + club.id), { email: e, club: club.id, clubName: club.name || '', race: club.race || '', ownerName: club.ownerName || '', by: u, byName: byName || '', at }); };
+  N.uninvite = async (clubId, email) => { const e = lower(email);
+    try{ await deleteDoc(doc(db, 'invites', e + '__' + clubId)); }catch(x){}
+    await deleteDoc(doc(db, 'clubs', clubId, 'invites', e)); };
+  let stopInv = null;
+  N.watchInvites = (clubId, cb) => { if(stopInv){ try{ stopInv(); }catch(e){} } stopInv = onSnapshot(collection(db, 'clubs', clubId, 'invites'), qs => cb(qs.docs.map(d => d.data())), () => cb(null)); };
+  N.processInvites = async meFn => { if(!N.user || !N.user.email) return []; const e = lower(N.user.email), out = [];
+    let qs; try{ qs = await getDocs(query(collection(db, 'invites'), where('email', '==', e))); }catch(x){ return out; }
+    for(const d of qs.docs){ const v = d.data(); let ok = false, why = '';
+      try{ const c = await N.getClub(v.club);
+        if(!c) why = 'gone'; else if((c.members || []).includes(N.user.uid)) ok = true;
+        else if((c.banned || []).includes(N.user.uid)) why = 'removed';
+        else if(c.field === 'limit' && (c.members || []).length >= c.limit) why = 'full';
+        else { await N.join(c, meFn()); ok = true; }
+        if(ok){ try{ await updateDoc(doc(db, 'clubs', v.club, 'invites', e), { status: 'joined' }); }catch(x){} }
+        if(ok || why === 'gone' || why === 'removed'){ try{ await deleteDoc(d.ref); }catch(x){} } }catch(x){ why = x.code || 'error'; }
+      out.push(Object.assign({}, v, { ok, why })); }
+    if(out.length) await N.loadClubs(); return out; };
   const newCode = async name => { const L = (String(name).replace(/[^A-Za-z]/g, '').toUpperCase() + 'RDD').slice(0, 3);
     for(let t = 0; t < 8; t++){ const c = L + '-' + String(Math.floor(1000 + Math.random() * 9000)); const s = await getDoc(doc(db, 'codes', c)); if(!s.exists()) return c; }
     return L + '-' + Date.now().toString().slice(-6); };
