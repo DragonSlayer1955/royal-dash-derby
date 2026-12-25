@@ -453,6 +453,11 @@ body.big.ph #rpL3 #pzBack{height:22px;padding:0 6px;font-size:10px;border-radius
 body.ph #tabs .tbLogo{display:none!important}body.ph #tabs{justify-content:space-between}body.ph .tb{padding:2px 7px!important}
 body.ph .recCards{grid-template-columns:1fr 1fr;gap:6px}body.ph .recCard{padding:6px 8px}body.ph .recCard span{font-size:14px}
 body.ph .recT{font-size:12px}body.ph .recT th{font-size:11px;padding:5px 5px}body.ph .recT td{padding:4px 5px}
+.acct{background:var(--cream);border:3px solid var(--gold);border-radius:12px;padding:10px 12px;margin:0 0 14px;color:#2b1a0d}.acct:empty{display:none}
+.acMsg{margin:0 0 6px;font:15px Georgia,serif}.acMsg:last-child{margin-bottom:0}.acMsg.warn{color:#8a2a2a;font-weight:700}.acMsg a{color:var(--green);font-weight:700}
+.acRow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.acEmail{flex:1;min-width:180px;font:15px Georgia,serif;padding:8px 10px;border-radius:10px;border:2px solid var(--gold);background:#fff}
+.acLink{background:none;border:0;padding:0;color:var(--green);font:700 15px Georgia,serif;text-decoration:underline;cursor:pointer}
+#wlAcct{text-align:left}
 </style>
 </head>
 <body data-view="races">
@@ -463,6 +468,7 @@ body.ph .recT{font-size:12px}body.ph .recT th{font-size:11px;padding:5px 5px}bod
 <main id="pgRaces" class="pg"><div class="pgIn">
   <div id="installBar" hidden><img src="icons/icon-192.png" alt=""><span>Put Royal Dash Derby on your phone's home screen, like an app.</span><button class="pbtn" id="installBtn">Add to Home Screen</button><button class="ibX" id="installX" aria-label="Not now">×</button></div>
   <h2 class="pgH">Your Races Today</h2>
+  <div id="acct" class="acct"></div>
   <ul id="todayList" class="rcList"></ul>
   <p id="lenRow" class="lenRow testOnly">Mockup · try the race at another length: <button data-days="7">1 week</button><button data-days="14">2 weeks</button><button data-days="21">3 weeks</button><button data-days="30">1 month</button> &nbsp;·&nbsp; field: <button data-horses="50">50 horses</button><button data-horses="25">25 horses</button><button data-even="1">Even-field test</button></p>
   <p id="testRow" class="lenRow testOnly">Test races: <button data-test="50-30">50 · 30 days</button><button data-test="50-14">50 · 14 days</button><button data-test="50-7">50 · 7 days</button><button data-test="25-30">25 · 30 days</button><button data-test="25-14">25 · 14 days</button><button data-test="25-7">25 · 7 days</button></p>
@@ -483,7 +489,7 @@ body.ph .recT{font-size:12px}body.ph .recT th{font-size:11px;padding:5px 5px}bod
       <span class="hint">You're the club's owner, and a player too: this is your jockey's name.</span> <span class="hint" id="ncOwnMsg" style="color:#8a2a2a"></span></div>
     <label>Club name<input type="text" id="ncName" maxlength="40"></label>
     <label>First race<input type="text" id="ncRace" maxlength="40"></label>
-    <div><h3>How long it runs</h3><div class="chips" id="ncDays"><button data-v="7">1 week</button><button data-v="14">2 weeks</button><button data-v="21">3 weeks</button><button data-v="30" class="on">1 month</button></div></div>
+    <div><h3>How long it runs</h3><div class="chips" id="ncDays"><button data-v="month" class="on">Monthly (month after month)</button><button data-v="7">1 week</button><button data-v="14">2 weeks</button><button data-v="21">3 weeks</button><button data-v="30">30 days</button></div></div>
     <div><h3>How many horses</h3><div class="chips" id="ncField"><button data-v="open" class="on">Everyone who joins</button><button data-v="limit">Set a limit</button></div>
       <div class="row" id="ncLimRow" hidden>Up to <input type="number" id="ncLimit" min="2" max="50" value="25" style="width:80px"> horses</div></div>
     <label>Start date<input type="date" id="ncStart"><span class="hint">Day 1's puzzle opens that morning.</span></label>
@@ -502,7 +508,7 @@ body.ph .recT{font-size:12px}body.ph .recT th{font-size:11px;padding:5px 5px}bod
       <div class="row"><button class="pbtn" id="clToRace">Go to the Race</button><button class="pbtn ghost" id="clEdit">Change settings</button></div>
       <h3>Players · <span id="clCount"></span></h3>
       <ul class="plist" id="clPlayers"></ul>
-      <div class="row"><button class="pbtn ghost" id="clNext" disabled>Start the next race (same players)</button><span class="hint" id="clNextHint">Opens when this race ends.</span></div>
+      <div class="row"><button class="pbtn ghost" id="clNext" disabled>Start the next race (same players)</button><span class="hint" id="clNextHint">Opens when this race ends.</span><button class="pbtn ghost" id="clLeave" hidden>Leave this club</button></div>
     </div>
     <div class="fm">
       <h3>Invite people</h3>
@@ -519,9 +525,9 @@ body.ph .recT{font-size:12px}body.ph .recT th{font-size:11px;padding:5px 5px}bod
     <p style="margin:0;font:14px Georgia,serif;color:#5a4a20">You're invited to</p>
     <p class="cbName" id="wlName"></p>
     <p class="cbSub" id="wlInfo" style="color:#5a4a20;margin:0"></p>
+    <div id="wlAcct" class="acct"></div>
     <div id="wlForm" style="display:grid;gap:10px;text-align:left">
-      <label>Your name (it's your jockey's name in the race)<input type="text" id="wlJockey" maxlength="30" placeholder="e.g. Pat Jones"></label>
-      <label>Email (optional)<input type="email" id="wlEmail" placeholder="you@example.com"><span class="hint">For the daily reminder, and to get back in on another phone or computer.</span></label>
+      <label>Your name (your jockey's name in the race)<input type="text" id="wlJockey" maxlength="30" placeholder="e.g. Pat Jones"></label>
       <button class="pbtn" id="wlJoin">Join the Race</button>
       <p class="okMsg" id="wlMsg"></p>
     </div>
@@ -4834,7 +4840,8 @@ function drawRaces(){
     '<button class="rcBtn" data-watch="1">▶ Watch</button><span class="rcNew rcDm"><span class="dmG"><span>Horses:</span>' +
     [25, 50].map(n => '<button type="button" class="rcN' + (n === DEMO.n ? ' on' : '') + '" data-dn="' + n + '">' + n + '</button>').join('') + '</span><span class="dmG"><span>Days:</span>' +
     [7, 14, 21, 30].map(n => '<button type="button" class="rcN' + (n === DEMO.d ? ' on' : '') + '" data-dd="' + n + '">' + n + '</button>').join('') + '</span></span></li>');
-  document.getElementById('friendList').innerHTML = FRIENDS.length ? FRIENDS.map(f => '<li><span>' + esc(f.name) + '<small>' + esc(f.sub) + '</small></span><button data-club="friend">Enter</button></li>').join('')
+  if(typeof syncFriends === 'function') syncFriends();
+  document.getElementById('friendList').innerHTML = FRIENDS.length ? FRIENDS.map(f => '<li><span>' + esc(f.name) + '<small>' + esc(f.sub) + '</small></span><button data-clubid="' + esc(f.id) + '">Enter</button></li>').join('')
     : '<li><span><small style="font-size:13px">None yet. When someone invites you to their club, it shows up here.</small></span></li>';
 }
 const BARN = '<svg class="barn" viewBox="0 0 40 28" width="30" height="21" aria-hidden="true"><circle cx="33.5" cy="9.5" r="5.5" fill="#2e8b3a"/><circle cx="30.5" cy="12" r="3.5" fill="#3f9a45"/><rect x="32.5" y="13" width="2" height="10" fill="#6b4226"/><path d="M4 24V12L8.5 6H21.5L26 12V24Z" fill="#b3261e" stroke="#5a1410" stroke-width="1"/><path d="M3 12.6 8.2 5.4H21.8L27 12.6" fill="none" stroke="#fff" stroke-width="1.4"/><rect x="11" y="15.5" width="8" height="8.5" fill="#8a1c14" stroke="#fff" stroke-width="1"/><path d="M11 15.5 19 24M19 15.5 11 24" stroke="#fff" stroke-width=".9"/><rect x="13" y="8.5" width="4" height="3.6" fill="#fff"/><path d="M26 20.5H40M26 23.5H40M28 19V26M32 19V26M36 19V26M39.5 19V26" stroke="#fff" stroke-width="1.1"/><rect x="0" y="25.5" width="40" height="2.5" rx="1" fill="#5a8a2e"/></svg>';   // (a red barn with a tree and a fence: the stable's icon)
@@ -4933,24 +4940,52 @@ function finishPuzzle(score){ if(!PZ.race) return; const r = PZ.race, d = r === 
   /* (the mockup: the next day's puzzle is ready straight away, instead of tomorrow) */
   if(r === RACES[0] && d < DAYS){ r.today = d + 1; r.play = true; r.moveNew = true; drawRaces(); markReplay(); } }
 document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if(g){ showView(g.dataset.go); if(g.dataset.go === 'races') drawRaces(); if(g.dataset.go === 'replay') drawReplay(); if(g.dataset.go === 'records') drawRecords(); }
-  const c = e.target.closest('[data-club]'); if(c) openRace(TODAY - 1); });
-// ---------- THE CLUBS (mockup): start a club, invite people with a link or a QR code (no codes to type), the welcome page a
-// player lands on from the link, and the owner's club page. The real sending, joining and reminders come with the real site ----------
-const CLUB_DEF = { name: 'My Club', race: 'Spring Derby', days: DAYS, field: 'open', limit: 25, start: '', late: 'sevens', remind: true, removed: [] };
-/* (no club until you start one) */
-let CLUB = (() => { try{ const c = JSON.parse(localStorage.getItem('rdd_club') || 'null'); if(c) return Object.assign({}, CLUB_DEF, c); }catch(e){} return null; })();
-const saveClub = () => { try{ localStorage.setItem('rdd_club', JSON.stringify(CLUB)); }catch(e){} };
+  const c = e.target.closest('[data-club]'); if(c) openRace(TODAY - 1); const ci = e.target.closest('[data-clubid]'); if(ci) openClub(ci.dataset.clubid); });
+// ---------- THE CLUBS: online (net.js, Firebase). Sign in with Google or an emailed link; start a club; invite people with
+// a link, a QR code or a short code; they sign in and join. A club and its players are the same on every phone and
+// computer. (The club's own shared race comes next: for now "Go to the Race" still opens the sample race) ----------
+const CLUB_DEF = { name: 'My Club', race: 'Spring Derby', days: 'month', field: 'open', limit: 25, start: '', late: 'sevens', remind: true };
+const NET = window.RDDNET = window.RDDNET || { state: 'loading', clubs: [], home: 'https://royaldashderby.netlify.app/' };   /* (net.js fills it in when it loads) */
+let CLUB = null, CMEM = [];   /* (the club whose page is open, and its players) */
 const isoDay = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
 const niceDay = iso => { if(!iso) return 'soon'; const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); };
-const lenTxt = d => ({ 7: '1 week', 14: '2 weeks', 21: '3 weeks', 30: '1 month' })[d] || d + ' days';
-const clubCode = c => { let h = 7; for(const ch of c.name + c.race) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return c.name.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase().padEnd(3, 'X') + '-' + String(h % 10000).padStart(4, '0'); };
-const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/=+$/, ''), dec = t => JSON.parse(decodeURIComponent(escape(atob(t))));
-const inviteLink = () => location.href.split('#')[0] + '#join=' + encodeURIComponent(enc({ n: CLUB.name, r: CLUB.race, d: CLUB.days, s: CLUB.start, f: CLUB.field === 'limit' ? CLUB.limit : 0, o: P[ME].player }));
+const lenTxt = d => ({ 7: '1 week', 14: '2 weeks', 21: '3 weeks', 30: '30 days', month: 'Monthly, month after month' })[d] || d + ' days';
+const inviteLink = () => (NET.home || location.origin + location.pathname) + '#join=' + encodeURIComponent(CLUB.code);
 const fieldTxt = c => c.field === 'limit' ? 'up to ' + c.limit + ' horses' : 'open to everyone who joins';
-function drawYourClub(){ const b = document.querySelector('.clubBox'); if(!b) return; const eb = document.getElementById('enterClub');
-  if(!CLUB){ b.querySelector('.cbName').textContent = 'No club yet'; b.querySelector('.cbSub').textContent = 'Start one in a minute: name it, pick the length and the start day, then share the invite.'; eb.textContent = 'Start Your Club'; return; }
-  b.querySelector('.cbName').textContent = CLUB.name; eb.textContent = 'Enter Your Club';
-  b.querySelector('.cbSub').textContent = CLUB.race + ' · ' + lenTxt(CLUB.days) + ' · ' + (CLUB.start ? 'starts ' + niceDay(CLUB.start) : NPLAYERS + ' horses · Day ' + TODAY + ' of ' + DAYS); }
+const myUid = () => NET.user && NET.user.uid, isOwner = c => c && c.owner === myUid();
+/* (your horse and jockey as you've set them on this device; a horse you haven't picked yet is left blank, not the sample's) */
+const mineSaved = () => { try{ return JSON.parse(localStorage.getItem('rdd_mine') || '{}'); }catch(e){ return {}; } };
+const meNow = nm => { const m = mineSaved(), h = m.picked ? m.horse || '' : ''; return { player: nm || m.player || P[ME].player, horse: h, ownName: !!h && !HORSE_NAMES.includes(h), gates: m.gates || { 25: null, 50: null }, col: m.col || null }; };
+/* THE SIGN-IN BOX: on My Races, and on the welcome page an invite link lands on */
+let NETMSG = '';
+function acctHtml(join){ const st = NET.state;
+  if(st === 'loading') return '<p class="acMsg">Connecting…</p>';
+  if(st === 'off') return NET.err === 'elsewhere' ? '<p class="acMsg">Clubs, sign-in and invites work on the live site: <a href="' + NET.home + '" target="_blank" rel="noopener">royaldashderby.netlify.app</a></p>'
+    : '<p class="acMsg">Can’t reach the club server right now. Check the internet connection and reload.</p>';
+  if(st === 'in') return '<p class="acMsg">Signed in as <b>' + esc(NET.user.name || NET.user.email) + '</b>' + (NET.user.name && NET.user.email ? ' · ' + esc(NET.user.email) : '') + ' · <button type="button" class="acLink" data-ac="out">Sign out</button></p>' + (NETMSG ? '<p class="acMsg warn">' + esc(NETMSG) + '</p>' : '');
+  return '<p class="acMsg"><b>Sign in</b> to start a club or join one. It keeps your club the same on every phone and computer.</p>' +
+    '<div class="acRow"><button type="button" class="pbtn" data-ac="google">Sign in with Google</button></div>' +
+    '<div class="acRow"><input type="email" class="acEmail" placeholder="or your email" autocomplete="email"><button type="button" class="pbtn ghost" data-ac="email"' + (join ? ' data-join="' + esc(join) + '"' : '') + '>Email me a sign-in link</button></div>' +
+    (NETMSG ? '<p class="acMsg warn">' + esc(NETMSG) + '</p>' : ''); }
+function drawAcct(){ const a = document.getElementById('acct'); if(a) a.innerHTML = acctHtml(''); const w = document.getElementById('wlAcct'); if(w) w.innerHTML = acctHtml(INV && INV.code); }
+document.addEventListener('click', async e => { const b = e.target.closest('[data-ac]'); if(!b) return; NETMSG = '';
+  try{ if(b.dataset.ac === 'google') await NET.signInGoogle();
+    else if(b.dataset.ac === 'out'){ if(confirm('Sign out of Royal Dash Derby on this device?')) await NET.signOut(); }
+    else if(b.dataset.ac === 'email'){ const inp = b.parentNode.querySelector('.acEmail'), v = inp.value.trim();
+      if(!/^\S+@\S+\.\S+$/.test(v)){ NETMSG = 'Type your email first.'; drawAcct(); return; }
+      b.disabled = true; await NET.sendEmailLink(v, b.dataset.join || ''); NETMSG = 'Sent! Open the email on this phone or computer and tap the link to sign in.'; } }
+  catch(err){ NETMSG = 'Sign-in didn’t work: ' + (err.code || err.message || err); }
+  drawAcct(); });
+window.addEventListener('rdd-net', e => { const d = e.detail || {}; if(d.msg) NETMSG = d.msg;
+  if(d.what === 'state' && NET.state === 'in') NETMSG = '';
+  drawAcct(); drawYourClub(); drawRaces(); if(document.body.dataset.view === 'welcome' && INV) openWelcome(INV.code, true); });
+function myOwnClub(){ return (NET.clubs || []).find(isOwner); }
+function drawYourClub(){ const b = document.querySelector('.clubBox'); if(!b) return; const eb = document.getElementById('enterClub'), c = myOwnClub();
+  if(!c){ b.querySelector('.cbName').textContent = 'No club yet'; b.querySelector('.cbSub').textContent = NET.state === 'in' ? 'Start one in a minute: name it, pick the length and the start day, then share the invite.' : 'Sign in above to start your club.'; eb.textContent = 'Start Your Club'; return; }
+  b.querySelector('.cbName').textContent = c.name; eb.textContent = 'Enter Your Club';
+  b.querySelector('.cbSub').textContent = c.race + ' · ' + lenTxt(c.days) + ' · ' + (c.members || []).length + ' in · ' + (c.start ? (c.start > isoDay(new Date()) ? 'starts ' : 'started ') + niceDay(c.start) : ''); }
+/* (friends' clubs: the clubs you've joined that someone else started) */
+function syncFriends(){ FRIENDS.length = 0; (NET.clubs || []).filter(c => !isOwner(c)).forEach(c => FRIENDS.push({ id: c.id, name: c.name, sub: c.race + ' · ' + (c.members || []).length + ' in · from ' + (c.ownerName || '') })); }
 drawYourClub();
 /* (the testing buttons: hidden; tap "Your Races Today" five times quickly to show or hide them, or add ?test to the address) */
 if(/[?&]test\b/.test(location.search)) document.body.classList.add('testing');
@@ -4962,68 +4997,95 @@ function chipVal(id){ const b = document.querySelector('#' + id + ' button.on');
 ['ncDays', 'ncField', 'ncLate'].forEach(id => document.getElementById(id).addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; chips(id, b.dataset.v);
   if(id === 'ncField') document.getElementById('ncLimRow').hidden = b.dataset.v !== 'limit'; }));
 const clubFor = nm => { const f = (nm || '').trim().split(/\s+/)[0]; return f ? f + "'s Club" : 'My Club'; };
-let ncNameTouched = false;
-function openClubForm(edit){ const c = edit ? CLUB : Object.assign({}, CLUB_DEF, { name: '', race: 'Spring Derby', start: isoDay(new Date(Date.now() + 864e5)) });
-  ncNameTouched = !!edit; document.getElementById('ncOwner').value = edit ? P[ME].player : '';
-  document.getElementById('ncName').value = c.name; document.getElementById('ncRace').value = c.race; chips('ncDays', c.days); chips('ncField', c.field); chips('ncLate', c.late);
-  document.getElementById('ncLimit').value = c.limit; document.getElementById('ncLimRow').hidden = c.field !== 'limit'; document.getElementById('ncStart').value = c.start || isoDay(new Date(Date.now() + 864e5));
-  document.getElementById('ncRemind').checked = c.remind; document.getElementById('ncGo').textContent = edit ? 'Save' : 'Start the Club';
-  document.querySelector('#pgNewClub .pgH').textContent = edit ? 'Club Settings' : 'Start a New Club'; showView('newclub'); }
+let ncNameTouched = false, ncEdit = false;
+function openClubForm(edit){
+  if(NET.state !== 'in'){ showView('races'); NETMSG = 'Sign in first, then start your club.'; drawAcct(); document.getElementById('acct').scrollIntoView({ block: 'center' }); return; }
+  const firstOfNext = (() => { const t = new Date(); return isoDay(new Date(t.getFullYear(), t.getMonth() + 1, 1)); })();
+  const c = edit ? CLUB : Object.assign({}, CLUB_DEF, { name: '', race: 'Spring Derby', start: firstOfNext }); ncEdit = !!edit;
+  ncNameTouched = !!edit; document.getElementById('ncOwner').value = edit ? (c.ownerName || P[ME].player) : (NET.user.name || '');
+  document.getElementById('ncName').value = edit ? c.name : clubFor(NET.user.name); document.getElementById('ncRace').value = c.race; chips('ncDays', c.days); chips('ncField', c.field); chips('ncLate', c.late);
+  document.getElementById('ncLimit').value = c.limit; document.getElementById('ncLimRow').hidden = c.field !== 'limit'; document.getElementById('ncStart').value = c.start || firstOfNext;
+  document.getElementById('ncRemind').checked = c.remind; document.getElementById('ncGo').textContent = edit ? 'Save' : 'Start the Club'; document.getElementById('ncGo').disabled = false;
+  document.querySelector('#pgNewClub .pgH').textContent = edit ? 'Club Settings' : 'Start a New Club'; chips('ncWho', document.getElementById('ncOwner').value.trim()); showView('newclub'); }
 document.getElementById('newClub').onclick = () => openClubForm(false);
 /* (the owner's name: Nathan or Steven in one tap; the club takes its name from it unless you've typed your own) */
 document.getElementById('ncWho').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; document.getElementById('ncOwner').value = b.dataset.v; ownerChanged(); });
 function ownerChanged(){ chips('ncWho', document.getElementById('ncOwner').value.trim()); document.getElementById('ncOwnMsg').textContent = ''; if(!ncNameTouched) document.getElementById('ncName').value = clubFor(document.getElementById('ncOwner').value); }
 document.getElementById('ncOwner').addEventListener('input', ownerChanged);
 document.getElementById('ncName').addEventListener('input', () => { ncNameTouched = true; });
-document.getElementById('ncGo').onclick = () => { const own = document.getElementById('ncOwner').value.trim();
-  if(!own){ document.getElementById('ncOwner').focus(); document.getElementById('ncOwnMsg').textContent = 'Type your name (or tap yours above).'; return; }
-  P[ME].player = own; try{ const m = JSON.parse(localStorage.getItem('rdd_mine') || '{}'); m.player = own; localStorage.setItem('rdd_mine', JSON.stringify(m)); }catch(e){}
-  CLUB = Object.assign({}, CLUB_DEF, CLUB || {}, { name: document.getElementById('ncName').value.trim() || CLUB_DEF.name, race: document.getElementById('ncRace').value.trim() || 'Spring Derby',
-    days: +chipVal('ncDays'), field: chipVal('ncField'), limit: Math.max(2, Math.min(50, +document.getElementById('ncLimit').value || 25)), start: document.getElementById('ncStart').value,
-    late: chipVal('ncLate'), remind: document.getElementById('ncRemind').checked });
-  saveClub(); drawYourClub(); updateUI(); openClub(); };
-// THE OWNER'S CLUB PAGE: the race, who's in, and the invite (share, copy, QR code)
+document.getElementById('ncGo').onclick = async () => { const own = document.getElementById('ncOwner').value.trim(), go = document.getElementById('ncGo'), msg = document.getElementById('ncOwnMsg');
+  if(!own){ document.getElementById('ncOwner').focus(); msg.textContent = 'Type your name (or tap yours above).'; return; }
+  P[ME].player = own; saveMine();
+  const dv = chipVal('ncDays'), c = { name: document.getElementById('ncName').value.trim() || CLUB_DEF.name, race: document.getElementById('ncRace').value.trim() || 'Spring Derby',
+    days: dv === 'month' ? 'month' : +dv, field: chipVal('ncField'), limit: Math.max(2, Math.min(50, +document.getElementById('ncLimit').value || 25)), start: document.getElementById('ncStart').value,
+    late: chipVal('ncLate'), remind: document.getElementById('ncRemind').checked, ownerName: own };
+  go.disabled = true; msg.textContent = 'Saving…';
+  try{ let id; if(ncEdit){ id = CLUB.id; await NET.updateClub(id, c); } else id = await NET.createClub(c, meNow(own)); msg.textContent = ''; updateUI(); openClub(id); }
+  catch(e){ msg.textContent = 'Couldn’t save the club: ' + (e.code || e.message); go.disabled = false; } };
+// THE CLUB PAGE: the race, who's in, and the invite (share, copy, QR code). The owner can change settings and remove players
 function drawQR(){ const cv = document.getElementById('qrCv'), x = cv.getContext('2d'); try{ const q = qrcode(0, 'M'); q.addData(inviteLink()); q.make();
     const n = q.getModuleCount(), m = 4, sc = Math.floor(cv.width / (n + m * 2)), off = Math.floor((cv.width - sc * n) / 2);
     x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.fillStyle = '#1a1206';
     for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.isDark(r, c)) x.fillRect(off + c * sc, off + r * sc, sc, sc); }catch(e){ x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); } }
-function openClub(){ const c = CLUB;
+function openClub(id){ if(!id) return; document.getElementById('clName').textContent = 'Loading…'; document.getElementById('clPlayers').innerHTML = ''; showView('club');
+  NET.watch(id, (c, mem) => { if(!c){ document.getElementById('clName').textContent = 'Club not found'; return; } CLUB = c; CMEM = mem; drawClub(); }); }
+function drawClub(){ const c = CLUB, own = isOwner(c);
   document.getElementById('clName').textContent = c.name; document.getElementById('clRace').textContent = c.race;
-  document.getElementById('clInfo').textContent = lenTxt(c.days) + ' · ' + fieldTxt(c) + ' · ' + (c.start ? 'starts ' + niceDay(c.start) : 'on Day ' + TODAY + ' of ' + DAYS) +
-    (c.late === 'sevens' ? ' · late joiners welcome (missed days count as 7)' : ' · no joining once it starts') + (c.remind ? ' · daily reminders on' : '');
-  const ids = P.map(p => p.id).filter(id => !c.removed.includes(id)), cap = c.field === 'limit' ? c.limit : null, fresh = c.start && c.start > isoDay(new Date()), shown = (cap ? ids.slice(0, cap) : ids).slice(0, fresh ? 8 : 999);   /* (mockup: a new club starting soon has just a few in so far) */
-  document.getElementById('clCount').textContent = shown.length + ' joined' + (cap ? ' · ' + Math.max(0, cap - shown.length) + ' spots left' : '');
-  document.getElementById('clPlayers').innerHTML = shown.map(id => '<li><b>' + esc(P[id].player) + '</b><small>' + esc(P[id].horse) + (id === ME ? ' · you, the owner' : '') + '</small>' +
-    (id === ME ? '' : '<button data-rm="' + id + '" title="Take this player out of the club">Remove</button>') + '</li>').join('');
-  const over = TRY && PRESENT >= DAYS; document.getElementById('clNext').disabled = !over; document.getElementById('clNextHint').textContent = over ? 'This race is over.' : 'Opens when this race ends.';
-  document.getElementById('clCode').textContent = clubCode(c); document.getElementById('clMsg').textContent = ''; drawQR(); showView('club'); }
-document.getElementById('enterClub').onclick = () => CLUB ? openClub() : openClubForm(false);
-document.getElementById('clToRace').onclick = () => openRace(TODAY - 1);
+  document.getElementById('clInfo').textContent = lenTxt(c.days) + ' · ' + fieldTxt(c) + ' · ' + (c.start ? 'starts ' + niceDay(c.start) : '') +
+    (c.late === 'sevens' ? ' · late joiners welcome' : ' · no joining once it starts') + (c.remind ? ' · daily reminders on' : '') + ' · started by ' + (c.ownerName || '') +
+    '. (The club’s own race is coming in the next update: Go to the Race opens the sample race for now.)';
+  const ids = c.members || [], by = {}, cap = c.field === 'limit' ? c.limit : null; CMEM.forEach(m => { by[m.uid] = m; });
+  document.getElementById('clCount').textContent = ids.length + ' joined' + (cap ? ' · ' + Math.max(0, cap - ids.length) + ' spots left' : '');
+  const order = ids.slice().sort((a, b) => (b === c.owner) - (a === c.owner));
+  document.getElementById('clPlayers').innerHTML = order.map(u => { const m = by[u] || {};
+    return '<li><b>' + esc(m.player || '(joining…)') + '</b><small>' + esc(m.horse || 'no horse picked yet') + (u === c.owner ? ' · owner' : '') + (u === myUid() ? ' · you' : '') + '</small>' +
+      (own && u !== c.owner ? '<button data-rm="' + esc(u) + '" title="Take this player out of the club">Remove</button>' : '') + '</li>'; }).join('');
+  document.getElementById('clEdit').hidden = !own; document.getElementById('clNext').hidden = !own; document.getElementById('clNextHint').hidden = !own;
+  document.getElementById('clLeave').hidden = own;
+  document.getElementById('clCode').textContent = c.code; document.getElementById('clMsg').textContent = ''; drawQR(); }
+document.getElementById('enterClub').onclick = () => { const c = myOwnClub(); c ? openClub(c.id) : openClubForm(false); };
+document.getElementById('clToRace').onclick = () => { NET.unwatch && NET.unwatch(); openRace(TODAY - 1); };
 document.getElementById('clEdit').onclick = () => openClubForm(true);
-document.getElementById('clPlayers').addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if(!b) return; const id = +b.dataset.rm;
-  if(confirm('Remove ' + P[id].player + ' from ' + CLUB.name + '?')){ CLUB.removed.push(id); saveClub(); openClub(); } });
-document.getElementById('clNext').onclick = () => { document.getElementById('clMsg').textContent = 'In the real site: a new race starts with the same players, and everyone gets a note.'; };
+document.getElementById('clPlayers').addEventListener('click', async e => { const b = e.target.closest('[data-rm]'); if(!b) return; const u = b.dataset.rm, m = CMEM.find(x => x.uid === u) || {};
+  if(confirm('Remove ' + (m.player || 'this player') + ' from ' + CLUB.name + '? They won’t be able to join again with the invite.')){ try{ await NET.removeMember(CLUB.id, u); }catch(err){ alert('Couldn’t remove: ' + (err.code || err.message)); } } });
+document.getElementById('clLeave').onclick = async () => { if(!confirm('Leave ' + CLUB.name + '?')) return; try{ NET.unwatch(); await NET.leave(CLUB.id); showView('races'); drawRaces(); }catch(err){ alert('Couldn’t leave: ' + (err.code || err.message)); } };
+document.getElementById('clNext').onclick = () => { document.getElementById('clMsg').textContent = 'Monthly clubs start the next race on the 1st by themselves (coming with the club race).'; };
 const clMsg = t => { document.getElementById('clMsg').textContent = t; };
 async function copyLink(){ const l = inviteLink(); try{ await navigator.clipboard.writeText(l); clMsg('Link copied. Paste it into a text, email or post.'); }catch(e){ prompt('Copy this invite link:', l); } }
 document.getElementById('clCopy').onclick = copyLink;
-document.getElementById('clShare').onclick = async () => { const l = inviteLink(), t = 'Join my Royal Dash Derby race, ' + CLUB.race + '! A word puzzle a day moves your horse.';
+document.getElementById('clShare').onclick = async () => { const l = inviteLink(), t = 'Join my Royal Dash Derby club, ' + CLUB.name + '! A word puzzle a day moves your horse. Invite code: ' + CLUB.code;
   if(navigator.share){ try{ await navigator.share({ title: CLUB.name, text: t, url: l }); clMsg('Invite sent.'); }catch(e){} } else copyLink(); };
-// THE WELCOME PAGE: where an invite link lands. Just a name (and an email, if they want reminders), and they're in
+// THE WELCOME PAGE: where an invite link (or a typed code) lands. Sign in, your name, and you're in
 let INV = null;
-function openWelcome(inv){ INV = inv; document.getElementById('wlName').textContent = inv.n;
-  const joined = inv.s && inv.s > isoDay(new Date()) ? 8 : inv.f ? Math.min(inv.f - 3, NPLAYERS - 1) : NPLAYERS - 1;   /* (mockup: as on the owner's page) */
-  document.getElementById('wlInfo').textContent = inv.r + ' · ' + lenTxt(inv.d) + ' · ' + (inv.s ? 'starts ' + niceDay(inv.s) : 'running now') + ' · ' + joined + ' joined so far' + (inv.f ? ' (' + (inv.f - joined) + ' spots left)' : '') + (inv.o ? ' · from ' + inv.o : '');
-  document.getElementById('wlForm').hidden = false; document.getElementById('wlDone').hidden = true; document.getElementById('wlMsg').textContent = ''; showView('welcome'); }
-document.getElementById('wlJoin').onclick = () => { const nm = document.getElementById('wlJockey').value.trim(); if(!nm){ document.getElementById('wlMsg').textContent = 'Type your name to join.'; return; }
-  P[ME].player = nm; try{ const m = JSON.parse(localStorage.getItem('rdd_mine') || '{}'); m.player = nm; localStorage.setItem('rdd_mine', JSON.stringify(m)); }catch(e){}
-  document.getElementById('wlForm').hidden = true; document.getElementById('wlDone').hidden = false;
-  document.getElementById('wlDoneTxt').textContent = "You're in, " + nm + '! ' + (INV.s ? 'Day 1 opens ' + niceDay(INV.s) + '.' : "Today's puzzle is waiting in My Races."); updateUI(); };
+async function openWelcome(code, quiet){ INV = { code: String(code || '').trim().toUpperCase() }; const nm = document.getElementById('wlName'), info = document.getElementById('wlInfo'), msg = document.getElementById('wlMsg');
+  if(!quiet){ nm.textContent = 'Looking up the invite…'; info.textContent = ''; document.getElementById('wlForm').hidden = true; document.getElementById('wlDone').hidden = true; msg.textContent = ''; showView('welcome'); }
+  drawAcct();
+  if(NET.state === 'loading') return;   /* (it looks again when the connection is ready) */
+  if(NET.state === 'off'){ nm.textContent = 'Club invite ' + INV.code; info.textContent = ''; return; }
+  if(!/^[A-Z]{3}-\d{4,6}$/.test(INV.code)){ nm.textContent = 'This invite is from the old practice version'; info.textContent = 'Ask the club’s owner to send a new invite.'; return; }
+  let c = null; try{ c = await NET.clubByCode(INV.code); }catch(e){}
+  if(!c){ nm.textContent = 'No club found for ' + INV.code; info.textContent = 'Check the code, or ask for a new invite.'; return; }
+  INV.club = c; nm.textContent = c.name;
+  info.textContent = c.race + ' · ' + lenTxt(c.days) + ' · ' + (c.start ? 'starts ' + niceDay(c.start) : 'running now') + ' · ' + (c.members || []).length + ' joined so far' + (c.field === 'limit' ? ' (' + Math.max(0, c.limit - c.members.length) + ' spots left)' : '') + ' · from ' + (c.ownerName || '');
+  const inAlready = NET.user && (c.members || []).includes(NET.user.uid), full = c.field === 'limit' && c.members.length >= c.limit, out = NET.user && (c.banned || []).includes(NET.user.uid);
+  if(inAlready && !document.getElementById('wlDone').hidden) return;   /* (just joined: keep the welcome) */
+  if(inAlready){ document.getElementById('wlForm').hidden = true; document.getElementById('wlDone').hidden = false; document.getElementById('wlDoneTxt').textContent = 'You’re in this club.'; return; }
+  document.getElementById('wlForm').hidden = NET.state !== 'in';
+  if(NET.state === 'in'){ const j = document.getElementById('wlJockey'); if(!j.value) j.value = P[ME].player && P[ME].player !== 'Steven Smith' ? P[ME].player : (NET.user.name || '');
+    document.getElementById('wlJoin').disabled = full || out; msg.textContent = out ? 'The club’s owner has taken you out of this club.' : full ? 'This club is full.' : ''; } }
+document.getElementById('wlJoin').onclick = async () => { const nm = document.getElementById('wlJockey').value.trim(), msg = document.getElementById('wlMsg');
+  if(!nm){ msg.textContent = 'Type your name to join.'; return; } if(!INV || !INV.club) return;
+  P[ME].player = nm; saveMine(); msg.textContent = 'Joining…'; document.getElementById('wlJoin').disabled = true; const club = INV.club;
+  try{ await NET.join(club, meNow(nm)); }catch(e){ msg.textContent = 'Couldn’t join: ' + (e.code || e.message); document.getElementById('wlJoin').disabled = false; return; }
+  msg.textContent = ''; document.getElementById('wlForm').hidden = true; document.getElementById('wlDone').hidden = false;
+  document.getElementById('wlDoneTxt').textContent = "You're in, " + nm + '! ' + (club.start && club.start > isoDay(new Date()) ? 'Day 1 opens ' + niceDay(club.start) + '.' : ''); updateUI();
+  try{ history.replaceState(null, '', location.pathname); }catch(e){} };
 document.getElementById('wlStable').onclick = () => { showView('stable'); };
-{ const m = /join=([^&]+)/.exec(location.hash); if(m){ try{ openWelcome(dec(decodeURIComponent(m[1]))); }catch(e){} } }
+{ const m = /join=([^&]+)/.exec(location.hash) || /[?&]join=([^&]+)/.exec(location.search); if(m){ try{ openWelcome(decodeURIComponent(m[1])); }catch(e){} } }
 // (the backup: an invite code typed in, for anyone who can't open the link)
+drawAcct();
 document.getElementById('joinBtn').onclick = () => { const v = document.getElementById('joinCode').value.trim().toUpperCase();
-  if(v && CLUB && v === clubCode(CLUB)) openWelcome({ n: CLUB.name, r: CLUB.race, d: CLUB.days, s: CLUB.start, f: CLUB.field === 'limit' ? CLUB.limit : 0, o: P[ME].player });
-  else document.getElementById('joinMsg').textContent = v ? 'No club found for "' + v + '". (Mockup: try the code on your club page.)' : 'Type the code from your invite.'; };
+  if(!v){ document.getElementById('joinMsg').textContent = 'Type the code from your invite.'; return; } document.getElementById('joinMsg').textContent = ''; openWelcome(v); };
 drawRaces();
 
 // ---------- MY STABLE: Wordy Derby's stable page (stable.html, in a frame), with Royal Dash Derby's changes. This page sends
@@ -5039,7 +5101,8 @@ function sendStable(){ try{ const w = stFrame.contentWindow;
   const gs = P[ME].gates || {}; w.postMessage({ type: 'rdd-gate', taken: [...GATE_CHOSE].map(i => GATE[i]), n: NPLAYERS <= 25 ? 25 : 50, mine25: gs[25] == null ? null : gs[25], mine50: gs[50] == null ? null : gs[50] }, '*');
   w.postMessage({ type: 'wd-stname', show: true, name: P[ME].stable, ph: 'Your Stable', sign: P[ME].sign }, '*'); }catch(e){} }
 stFrame.addEventListener('load', sendStable);
-function saveMine(){ try{ localStorage.setItem('rdd_mine', JSON.stringify({ col: P[ME].col, player: P[ME].player, stable: P[ME].stable, sign: P[ME].sign, horse: P[ME].horse, gate: P[ME].gate, gates: P[ME].gates })); }catch(e){} }
+function saveMine(){ try{ const was = JSON.parse(localStorage.getItem('rdd_mine') || '{}'); localStorage.setItem('rdd_mine', JSON.stringify({ col: P[ME].col, player: P[ME].player, stable: P[ME].stable, sign: P[ME].sign, horse: P[ME].horse, gate: P[ME].gate, gates: P[ME].gates, picked: !!(P[ME].picked || was.picked) })); }catch(e){} }
+let netSave = 0; const _saveMine = saveMine; saveMine = function(){ _saveMine(); clearTimeout(netSave); netSave = setTimeout(() => { if(window.RDDNET && RDDNET.saveMe && RDDNET.user) RDDNET.saveMe(meNow()); }, 1500); };
 let reDress = 0;
 window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow) return; const m = e.data || {};
   if(m.type === 'wd-pick' && m.pick){ const k = m.pick, c = P[ME].col;
@@ -5048,6 +5111,7 @@ window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow)
     if(k.jockeyName && k.jockeyName.trim()) P[ME].player = k.jockeyName.trim();
     if(k.horseName && k.horseName.trim()) P[ME].horse = k.horseName.trim();   // (chosen from the list of horse names)
     clearTimeout(reDress); reDress = setTimeout(() => { buildSprites(P[ME]); saveMine(); updateUI(); }, 120); }   // (your horse on the track wears it)
+  else if(m.type === 'rdd-horsepicked'){ P[ME].picked = true; if(m.name) P[ME].horse = m.name; saveMine(); }   /* (a horse name you chose yourself: it goes to your clubs) */
   else if(m.type === 'rdd-gatepick'){ const n = m.n || 50; P[ME].gates = P[ME].gates || { 25: null, 50: null }; P[ME].gates[n] = m.stall; if(n === (NPLAYERS <= 25 ? 25 : 50)){ setMyGate(m.stall); plan(); } saveMine(); }   // (your starting stall: the gate's lineup changes)
   else if(m.type === 'wd-stname'){ P[ME].stable = String(m.v || '').trim() || 'Your Stable'; saveMine(); }
   else if(m.type === 'wd-stsign' && m.v){ P[ME].sign = m.v; saveMine(); }   /* (the stable sign's frame and icons stay as chosen) */
@@ -5083,5 +5147,6 @@ if('serviceWorker' in navigator && location.protocol === 'https:') navigator.ser
   document.getElementById('installX').onclick = () => { bar.hidden = true; try{ localStorage.setItem('rdd_noinstall', '1'); }catch(e){} };
   window.addEventListener('appinstalled', () => { bar.hidden = true; }); }
 </script>
+<script type="module" src="net.js"></script>
 </body>
 </html>

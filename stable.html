@@ -1003,7 +1003,7 @@ function openNamePick(){ let pk = document.getElementById('hnPick');
     pk.addEventListener('click', e => { if(e.target === pk || e.target.closest('.hnX')){ pk.hidden = true; return; }
       if(e.target.closest('#onOpen')){ pk.hidden = true; openOwnName(); return; }
       const b = e.target.closest('.hnName'); if(!b || b.disabled) return;
-      pick.horseName = b.dataset.n; pick.ownName = false; save(); names(); tellGame(); pk.hidden = true; }); }
+      pick.horseName = b.dataset.n; pick.ownName = false; save(); names(); tellGame(); toGame({ type: 'rdd-horsepicked', name: b.dataset.n }); pk.hidden = true; }); }
   const mine = pick.horseName;
   pk.querySelector('.hnGrid').innerHTML = HORSE_NAMES.map(n => { const taken = TAKEN.has(n) && n !== mine;
     return '<button type="button" class="hnName' + (n === mine ? ' mine' : '') + (taken ? ' taken' : '') + '" data-n="' + n + '"' + (taken ? ' disabled title="Already chosen by another player"' : '') + '>' + n + '</button>'; }).join('');
@@ -1061,7 +1061,7 @@ function openOwnName(){ let op = document.getElementById('onPick');
       if(e.target.closest('#onSave') && ownReady()){ const nm = ON.name.trim().replace(/\s+/g, ' '), hit = HORSE_NAMES.find(h => h.toLowerCase() === nm.toLowerCase());
         pick.horseName = hit || nm; pick.ownName = !hit;
         [25, 50].forEach(n => { GATE.mine[n] = ON[n]; toGame({ type: 'rdd-gatepick', stall: ON[n], n }); });
-        save(); names(); tellGame(); drawGatePick(); op.hidden = true; } }); }
+        save(); names(); tellGame(); toGame({ type: 'rdd-horsepicked', name: pick.horseName }); drawGatePick(); op.hidden = true; } }); }
   ON = { name: pick.ownName ? (pick.horseName || '') : '', 25: GATE.mine[25], 50: GATE.mine[50] };
   op.querySelector('#onName').value = ON.name; drawOwn(); op.hidden = false; op.querySelector('.hnCard').scrollTop = 0; }
 function ownClash(){ const nm = (ON.name || '').trim().toLowerCase(); const h = HORSE_NAMES.find(x => x.toLowerCase() === nm); return h && TAKEN.has(h) && h !== pick.horseName ? h : null; }
