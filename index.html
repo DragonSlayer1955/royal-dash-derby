@@ -687,8 +687,8 @@ body.ph .noPh{display:none}
       <div id="winCard" hidden><canvas id="winPic" width="534" height="332"></canvas><p id="winTxt"></p><button class="btn primary" id="winClose">Close</button></div>
     </div>
     <div id="rpBox" hidden>
-      <div id="progRow"><div id="prog" title="Jump to a day"><div id="progTurns"></div><div id="progFill"></div></div><span id="progLbl"></span><button class="rb" id="pzBack" type="button">To Puzzle</button><button class="rb" id="toClub" type="button" hidden>‹ Back to club</button></div>
-      <span id="rpBtns"><button class="rb" id="backAuto" aria-label="Auto back" title="Auto back" style="display:none">⏪</button><button class="rb" id="prevBtn" aria-label="Back one day" title="Back one day">◀</button><button class="rb" id="nextBtn" aria-label="Next day" title="Next day">▶</button><button class="rb wide autoBtn" aria-label="Continue" title="Continue the race from here">▶ Continue</button><button class="rb" id="restartBtn" aria-label="Start over" title="Start over">↺</button><button class="rb wide primary" id="fullBtn">▶ Start to finish</button><button class="rb wide" id="clearFlags">Clear flags</button><button class="rb" id="sndBtn" aria-label="Sound" title="Sound">🔈</button><i class="brk"></i><button class="rb wide" id="azBtn" title="Sort the list">A–Z</button><button class="rb wide zoomBtn" id="zoomBig" title="Zoom">🔍 Zoom</button><button class="rb" id="bigBtn" aria-label="Big screen" title="Big screen">📺</button><button class="rb" id="rpX" aria-label="Close">×</button><button class="rb wide" id="exitBig2" type="button">Exit Big Screen</button></span><div id="rpL3"></div><div id="rotMsg">📱 Turn your phone upright to watch the race</div>
+      <div id="progRow"><div id="prog" title="Jump to a day"><div id="progTurns"></div><div id="progFill"></div></div><span id="progLbl"></span><button class="rb" id="pzBack" type="button">To Puzzle</button></div>
+      <span id="rpBtns"><button class="rb" id="backAuto" aria-label="Auto back" title="Auto back" style="display:none">⏪</button><button class="rb" id="prevBtn" aria-label="Back one day" title="Back one day">◀</button><button class="rb" id="nextBtn" aria-label="Next day" title="Next day">▶</button><button class="rb wide autoBtn" aria-label="Continue" title="Continue the race from here">▶ Continue</button><button class="rb" id="restartBtn" aria-label="Start over" title="Start over">↺</button><button class="rb wide primary" id="fullBtn">▶ Start to finish</button><button class="rb wide" id="clearFlags">Clear flags</button><button class="rb" id="sndBtn" aria-label="Sound" title="Sound">🔈</button><i class="brk"></i><button class="rb wide" id="azBtn" title="Sort the list">A–Z</button><button class="rb wide zoomBtn" id="zoomBig" title="Zoom">🔍 Zoom</button><button class="rb" id="bigBtn" aria-label="Big screen" title="Big screen">📺</button><button class="rb wide" id="toClub" type="button" hidden>‹ Back to club</button><button class="rb" id="rpX" aria-label="Close">×</button><button class="rb wide" id="exitBig2" type="button">Exit Big Screen</button></span><div id="rpL3"></div><div id="rotMsg">📱 Turn your phone upright to watch the race</div>
       <span id="dayLbl"></span>
     </div>
   </div>
@@ -3823,6 +3823,9 @@ function drawFinish(){
 
 // ---------- animation state ----------
 let day = 0, from = 0, t0 = 0, moving = false, MOVE_MS = 5200, railOff = 0, lastNow = 0, frozenFrame = [];
+/* (the few seconds before a day's move: the field already galloping, rails going by, everyone on yesterday's spots; then the
+   move carries straight on at the same pace, with no stop and start) */
+let CRUISE = false, CRUISED = false, CRUN = 0;
 const cur = P.map(() => ({ x: 0, s: 0 }));
 // flags: only the horses the player flags on the Standings list (their own horse too) carry one
 let flags = new Set([ME]);
@@ -4039,6 +4042,7 @@ const easeSlot = t => { t = Math.min(1, Math.max(0, (t - .12) / .8)); return t *
 function goDay(d){
   clearPause();
   d = Math.max(0, Math.min(DAYS, d)); if(d === day && !moving) return;
+  CRUISED = CRUISE && d > day; CRUISE = false;
   from = day; day = d; t0 = performance.now(); moving = true; cool = 0; freezeT = 0; poleX = null; prerace = 0; podium = new Set(); finishOnly = false;
   if(from === 0 && d > 0) openGate(t0); bendFrom = bendNow; atFrom = atNow;
   if(phase(d).at < atFrom && bendNow < .05) atFrom = phase(d).at;   // (a new turn starts at the right end)
@@ -4195,9 +4199,12 @@ function frame(now){
     if(day === DAYS && !back) poleX = poleAt(k);
     bendNow = bendFrom + (phase(day).bend - bendFrom) * e; atNow = atFrom + (phase(day).at - atFrom) * e;
     run = back ? .4 : Math.sin(Math.min(1, k * 1.15) * Math.PI) * .5 + (k < .85 ? .5 : (1 - k) * 3.3);
+    if(CRUISED && !back) run = k < .85 ? Math.max(run, CRUN) : Math.min(CRUN, (1 - k) / .15) ;   /* (already galloping: no slowing at the start) */
     if(k >= 1){ moving = false; bendNow = phase(day).bend; atNow = phase(day).at; P.forEach(p => { cur[p.id].x = PLAN[day][p.id].x; cur[p.id].s = PLAN[day][p.id].s; });
       if(day === DAYS && from < DAYS){ moving = true; photoFinish(now); } }
   }
+  if(CRUISE && !moving && !flow && !prerace && !PAUSED){ CRUN = Math.min(1, CRUN + dt * 1.6); run = CRUN * CRUN * (3 - 2 * CRUN); }   /* (waiting for the move: galloping in place, the rails going by) */
+  else if(!CRUISE && !moving){ CRUN = 0; CRUISED = false; }
   if(!PAUSED){ PAX = AXB; PK = k; }
   const dRail = run * dt * RAIL; railOff += dRail;
   GPH += dt * 1000 / 80 * (cool ? Math.max(.5, run) : 1);   // (the gallop's stride: half the pace once the field eases up past the wire)
@@ -4441,7 +4448,7 @@ function drawTag(p, r, nose, top){   // (mouse or finger over a horse) its name,
   ctx.save();
   /* (drawn on the screen itself, not the zoomed track: the same size whatever the zoom, and kept inside the screen) */
   { const [tx, ty] = zoomT(), z = zoomNow; nose = tx + nose * z; top = ty + top * z; ctx.setTransform(DPR, 0, 0, DPR, 0, 0); }
-  const t1 = p.horse, t2 = p.player + (r ? '  ·  ' + (r.tied ? 'T' : '') + r.place + ordSuf(r.place) : '');
+  const t1 = p.horse, t2 = p.player + (r ? '  ·  ' + (r.tied ? 'T' : '') + r.place + ordSuf(r.place) + '  ·  ' + r.avg.toFixed(2) : '');   /* (its place and average too) */
   ctx.font = '700 ' + fs + 'px Georgia,serif'; const w1 = ctx.measureText(t1).width; ctx.font = 'italic 600 ' + fs2 + 'px Georgia,serif'; const w2 = ctx.measureText(t2).width;
   const pd = Math.round(fs * .45), w = Math.max(w1, w2) + pd * 2 + 6, hh = fs + fs2 + pd * 1.6, x = Math.max(2, Math.min(W - w - 2, nose - w + 8)), y = Math.max(2, top - hh - 4);
   ctx.globalAlpha = .94; ctx.fillStyle = 'rgba(24,14,4,.88)'; rr(x, y, w, hh, Math.round(fs * .35)); ctx.fill();
@@ -4742,7 +4749,14 @@ let rzT = 0; window.addEventListener('resize', () => { clearTimeout(rzT); rzT = 
 })();
 window.__rdd = { card: openCard, flagIds, cur, setAuto, goDay, setZoom, geo: () => geo, plan: () => PLAN, bx: () => BX.map(b => b.slice()), phase, ST, herd: () => HERD, snapTo, setBig, openCard, P, ST, get day(){ return day; } };
 // the zoom buttons (next to Replay, and in the big-screen bar): each tap goes in closer, the last one back out
-document.querySelectorAll('.zoomBtn').forEach(b => b.onclick = () => { if(document.body.classList.contains('ph')){
+/* SMALL FIELDS (under 15 horses): the race shows in Full View, unless the whole field is bunched between 3.0 and 4.5, then
+   Zoom. Looked at each time a race opens; a tap on the Zoom / Full View button takes over from then on */
+let VUSER = false;
+function autoView(d){ if(NPLAYERS >= 15 || VUSER || !ST[Math.max(1, d)]) return; const rows = ST[Math.max(1, d)].rows;
+  const want = !(d > 0 && rows.every(r => r.avg >= 3 && r.avg <= 4.5)); PHMODE = want ? 1 : 0;
+  if(!geo){ FULLV = want; return; }   /* (before the track is first laid out: it's laid out this way) */
+  if(want !== FULLV){ FULLV = want; plan(); if(!moving) P.forEach(p => { cur[p.id].x = PLAN[day][p.id].x; cur[p.id].s = PLAN[day][p.id].s; }); ORDER = null; } setZoom(0); }
+document.querySelectorAll('.zoomBtn').forEach(b => b.onclick = () => { VUSER = true; if(document.body.classList.contains('ph')){
     /* (the phone: Close-up, Full View, Zoom in turn) */
     PHMODE = (PHMODE + 1) % 2; const fv = PHMODE === 1;   /* (the phone too: Zoom (the close-up) and Full View) */ if(fv !== FULLV){ FULLV = fv; plan(); if(!moving) P.forEach(p => { cur[p.id].x = PLAN[day][p.id].x; cur[p.id].s = PLAN[day][p.id].s; }); ORDER = null; }
     return setZoom(0); }
@@ -4767,8 +4781,8 @@ const myPlace = d => { const r = ST[Math.max(1, d)].by[ME]; return (r.tied ? 'T-
 /* THE 5-SECOND WAIT before the day's move (time to find your horse). If the player leaves the track first, the horses
    go straight to their new places; if they press a race button, the button takes over. */
 let MOVE = null;
-function waitMove(d, go){ clearTimeout(MOVE && MOVE.t); MOVE = { d, t: setTimeout(() => { MOVE = null; if(go) go(); else goDay(d); }, 5000) }; }
-function dropMove(snap){ if(snap) callOff(); if(!MOVE) return; clearTimeout(MOVE.t); const d = MOVE.d; MOVE = null; if(snap) snapTo(d); }
+function waitMove(d, go){ clearTimeout(MOVE && MOVE.t); CRUISE = d > 1; CRUN = 0; MOVE = { d, t: setTimeout(() => { MOVE = null; if(go) go(); else goDay(d); }, 5000) }; }
+function dropMove(snap){ if(snap) callOff(); CRUISE = false; if(!MOVE) return; clearTimeout(MOVE.t); const d = MOVE.d; MOVE = null; if(snap) snapTo(d); }
 document.getElementById('pgRace').addEventListener('click', e => { if(e.target.closest('#fullBtn,#nextBtn,#prevBtn,#restartBtn,#rpBtn,.autoBtn')){ dropMove(false); callOff(); } }, true);   /* (flags, Zoom and sound don't stop it) */
 function showView(v){ if(v === 'races' && document.body.dataset.view !== 'races') closeSecs(); document.body.dataset.view = v; window.scrollTo(0, 0); if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) dropMove(true);
   if(v === 'race' || (v === 'puzzle' && document.body.classList.contains('duo'))){ resize(); } else { setAuto(false); setBack(false); closeCard(); } }
@@ -5079,7 +5093,7 @@ function setLbl(t){ const el = document.getElementById('progLbl'); if(!document.
   requestAnimationFrame(() => { const sp = el.firstChild; if(!sp) return; const over = sp.scrollWidth - el.clientWidth;
     if(over > 2){ sp.style.setProperty('--mq', -(over + 12) + 'px'); sp.style.animationDuration = Math.max(4, (over + 12) / 22 + 3) + 's'; sp.classList.add('run'); } }); }
 document.getElementById('pzBack').onclick = () => { if(PZ && PZ.race && RACES.includes(PZ.race) && PZ.race.play) showView('puzzle'); else if(CR && RACES[0] && RACES[0].play) startPuzzle(RACES[0]); else { showView('races'); drawRaces(); } };   // (the phone: back to the puzzle)
-function openRace(d){ PRESENT = Math.max(1, Math.min(DAYS, d)); showView('race'); setAuto(false); setBack(false); snapTo(Math.max(0, Math.min(DAYS, d))); updateUI(); }
+function openRace(d){ PRESENT = Math.max(1, Math.min(DAYS, d)); showView('race'); setAuto(false); setBack(false); autoView(Math.max(0, Math.min(DAYS, d))); snapTo(Math.max(0, Math.min(DAYS, d))); updateUI(); }
 const DEMO = (() => { try{ const s = JSON.parse(sessionStorage.getItem('rdd_demo_pick') || 'null'); if(s) return s; }catch(e){} return { n: NPLAYERS, d: 14 }; })();
 document.getElementById('sampleBox').addEventListener('click', e => {
   const dn = e.target.closest('[data-dn]'), dd = e.target.closest('[data-dd]');
@@ -5313,6 +5327,7 @@ function goClubRace(c, mem){ const by = {}, me = myUid(); mem.forEach(m => { by[
   try{ sessionStorage.setItem('rdd_clubrace', JSON.stringify(cr)); sessionStorage.setItem('rdd_nosplash', '1'); }catch(e){}
   NET.unwatch && NET.unwatch(); location.hash = 'clubrace'; location.reload(); }
 async function enterClubRace(id){ try{ const c = await NET.getClub(id), mem = await NET.getMembers(id); if(c) goClubRace(c, mem); }catch(e){ alert('Couldn’t open the club’s race: ' + (e.code || e.message)); } }
+if(NPLAYERS < 15) setTimeout(() => autoView(Math.max(1, TODAY - 1)), 0);
 /* (in a club's race: the way back to its club page) */
 { const tc = document.getElementById('toClub'); if(CR){ tc.hidden = false; tc.onclick = () => { if(NET.state === 'in') openClub(CR.id); else { showView('races'); drawRaces(); } }; } }
 document.getElementById('clToRace').onclick = () => { if(CLUB) enterClubRace(CLUB.id); };
