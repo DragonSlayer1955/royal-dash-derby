@@ -642,7 +642,7 @@ body.ph .noPh{display:none}
 <li><b>A 21-day race:</b> 2, on <b>day 10</b> and <b>day 16</b>.</li>
 <li><b>A 14-day race:</b> 1, on <b>day 9</b>.</li>
 <li><b>A 7-day race:</b> none.</li>
-<li>Each time, it&rsquo;s your worst score that hasn&rsquo;t been taken off already. If two are the same, the earlier day goes, so a missed day (a 7) is usually the first to be forgiven.</li>
+<li>Each forgiveness day looks back over the <b>whole race so far</b>, from day 1. On the first one, your worst score comes off. On the second, your two worst. On the third, your three worst. So if a worse score comes along later, an earlier one can be put back. If two scores are the same, the earlier day goes first.</li>
 <li>Nothing is taken off in a race&rsquo;s last 5 days.</li>
 <li>In the players list, a score that&rsquo;s been taken off has a thin <b>red line</b> through its box. It stays there, but it no longer counts toward your average.</li>
 </ul>
@@ -3258,11 +3258,14 @@ if(CR){ const G25 = NPLAYERS <= 25 ? 25 : 50, used = new Set(), names = new Set(
 const ST = [null];
 /* FORGIVENESS DAYS: a player's worst day is taken off their average on set days of the race (a missed day, a bad day).
    A month: on day 10, day 20 and day 25. 21 days: day 10 and day 16. 14 days: day 9. None in a race's last 5 days.
-   Each time it's the worst score so far that hasn't been taken off already (the earliest, when two are the same) */
+   Each time, the race so far is looked at from day 1: on the 1st forgiveness day the worst score comes off, on the 2nd the
+   two worst, on the 3rd the three worst */
 const DROP_AT = DAYS >= 28 ? [10, 20, 25] : DAYS >= 21 ? [10, DAYS - 5] : DAYS >= 14 ? [DAYS - 5] : [];
-function dropsAt(sc, d){ const out = new Set();
-  DROP_AT.forEach(t => { if(t > d) return; let k = -1; for(let i = 0; i < t; i++) if(!out.has(i) && Number.isFinite(sc[i]) && (k < 0 || sc[i] > sc[k])) k = i; if(k >= 0) out.add(k); });
-  return out; }
+function dropsAt(sc, d){ const k = DROP_AT.filter(t => t <= d).length; if(!k) return new Set();
+  /* (on each forgiveness day the whole race so far is looked at again: the worst k scores up to that day come off, so an
+     earlier one can come back if worse ones came later; the earliest goes first when scores are the same) */
+  const t = DROP_AT[k - 1], ix = []; for(let i = 0; i < t && i < sc.length; i++) if(Number.isFinite(sc[i])) ix.push(i);
+  ix.sort((a, b) => sc[b] - sc[a] || a - b); return new Set(ix.slice(0, k)); }
 function buildST(){ ST.length = 1;   // (built again when you play a day's puzzle)
 for(let d = 1; d <= DAYS; d++){
   const rows = P.map(p => { const s = p.scores.slice(0, d), off = dropsAt(s, d), k = s.filter((_, i) => !off.has(i)); return { id: p.id, avg: k.reduce((a, b) => a + b, 0) / k.length, last: s[d - 1], off }; });
@@ -5264,7 +5267,7 @@ function drawClub(){ const c = CLUB; if(!c) return; const own = isOwner(c), u = 
   if(!member){ document.getElementById('clPlayers').innerHTML = '<p class="hint" style="margin:0">Join the club to see who’s playing.</p>'; }
   else { const today = isoDay(new Date()), dates = []; for(let d = 1; d <= Math.min(cd.n, Math.max(0, cd.day - 1)); d++){ const [y, m, dd] = cd.start.split('-').map(Number); dates.push(isoDay(new Date(y, m - 1, dd + d - 1))); }
     const dropT = cd.n >= 28 ? [10, 20, 25] : cd.n >= 21 ? [10, cd.n - 5] : cd.n >= 14 ? [cd.n - 5] : [];   /* (forgiveness days, as in the race) */
-    const kept = arr => { const off = new Set(); dropT.forEach(t => { if(t > arr.length) return; let k = -1; for(let i = 0; i < t; i++) if(!off.has(i) && (k < 0 || arr[i] > arr[k])) k = i; if(k >= 0) off.add(k); }); return arr.filter((_, i) => !off.has(i)); };
+    const kept = arr => { const k = dropT.filter(x => x <= arr.length).length; if(!k) return arr; const lim = dropT[k - 1], ix = arr.map((_, i) => i).filter(i => i < lim).sort((a, b) => arr[b] - arr[a] || a - b), off = new Set(ix.slice(0, k)); return arr.filter((_, i) => !off.has(i)); };
     const rows = (c.members || []).map(id => { const m = by[id] || {}, sc = m.scores || {}, vals = dates.map(k => sc[k] != null ? sc[k] : 7), plus = sc[today] != null ? [sc[today]] : [], all = kept(vals.concat(plus));
       return { id, m, avg: all.length ? all.reduce((a, b) => a + b, 0) / all.length : null, played: sc[today] != null }; });
     rows.sort((a, b) => (a.avg == null) - (b.avg == null) || (a.avg || 0) - (b.avg || 0) || String(a.m.player || '').localeCompare(b.m.player || ''));
