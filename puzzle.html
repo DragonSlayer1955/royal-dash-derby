@@ -467,9 +467,9 @@ body:not(.phoneP) #padBtns #snapPuzBtn::after,body:not(.phoneP) #padBtns #ticBtn
 .cell{width:48px;height:48px;background:#fff;border:1px solid #000;border-radius:4px;display:flex;
   align-items:center;justify-content:center;font-size:22px;font-weight:800;color:var(--ink);text-transform:uppercase;}
 /* phone colors (the color button beside the sixth row): tiles, keys and the panel behind them; the computer keeps its own look */
-body.phoneP .cell{border-width:var(--tlBw,1px)}
-body.phoneP .cell:not(.g):not(.y):not(.b){background:var(--tlBg,#fff);border-color:var(--tlEdge,#000);color:var(--tlFg,var(--ink))}
-body.phoneP .cell.typed:not(.g):not(.y):not(.b){border-color:var(--tlEdge2,var(--tlEdge,#000))}
+.cell{border-width:var(--tlBw,1px)}
+.cell:not(.g):not(.y):not(.b){background:var(--tlBg,#fff);border-color:var(--tlEdge,#000);color:var(--tlFg,var(--ink))}
+.cell.typed:not(.g):not(.y):not(.b){border-color:var(--tlEdge2,var(--tlEdge,#000))}
 .cell.g{background:#5fa04a;border-color:#000;color:#fff;}
 body.cbMode .cell.g,body.cbMode .key.g,body.cbMode .meT.g,body.cbMode .howCard .howTile.g{background:#f5793a!important;color:#fff}
 body.cbMode .cell.y,body.cbMode .key.y,body.cbMode .meT.y,body.cbMode .howCard .howTile.y{background:#3f86d6!important;color:#fff}
@@ -687,6 +687,7 @@ body.phoneP #racePane{display:flex;flex-direction:column;gap:10px;padding:6px 6p
 body.phoneP #racePane[hidden]{display:none}   /* (another tab is open: no puzzle hanging below it) */
 body.phoneP #racePane .mainRow,body.phoneP #racePane .leftStack{display:contents}
 body.phoneP #racePane{padding:0}
+#racePane .section{background:var(--pzBg,#d9d9d9)}   /* (the Colors wheel's background, on the computer too) */
 body.phoneP #racePane .section{background:var(--pzBg,#d9d9d9);order:1;align-self:stretch;width:auto;padding:6px 3px 6px;border:0;border-radius:0;box-shadow:none}
 body.phoneP #racePane .puzzleBody{flex-direction:column;align-items:stretch;gap:8px;flex-wrap:nowrap}
 body.phoneP #racePane .rightCol{order:-1;gap:6px;align-items:center}
@@ -2965,7 +2966,7 @@ const Dice = (() => {
 function rndStartersFor(i, mk){ return gamesFor(i, mk).filter(r => r.rnd).map(r => String(r.starter || '').toUpperCase()); }
 /* GREENS CARRY DOWN (Smart Advance only): after each guess, every green found so far drops straight into the same square
    of the next row. A carried letter shows green while it's in its square (typed over: plain again; the right letter typed
-   back: green again). The gold square steps over them, so only the missing letters need typing. A row cleared on purpose
+   back: green again). The gold square starts on the first square and goes square by square over them too, as on any row (December 26). A row cleared on purpose
    stays clear (as in Wordy Derby, December 25) */
 let carried = { row: -1, at: [], key: '' };
 const turnKeyOf = t => t ? (t.word || '') + '|' + (t.day || '') : '';
@@ -2976,7 +2977,8 @@ function carryGreens(){ const t = G && G.turn; if(!t || t.done || Typing.classic
   if(row < 1 || row >= 6 || (carried.row === row && carried.key === key && carried.touched)) return;   // (a row the player worked stays as they left it)
   if(current.replace(/ /g, '')) return;
   const at = knownGreens(t); carried = { row, at, key };
-  if(at.some(Boolean)) current = at.map(ch => ch || ' ').join('').replace(/ +$/, ''); }
+  if(at.some(Boolean)){ current = at.map(ch => ch || ' ').join('').replace(/ +$/, '');
+    syncCursor(); holdAt = 0; if(cursorAt != null) cursorAt = 0; } }   /* (the gold square starts on the first square, green or not, and goes square by square as on any row) */
 const touchRow = () => { if(G && G.turn && carried.row === G.turn.guesses.length && carried.key === turnKeyOf(G.turn)) carried.touched = true; };
 const carriedHere = i => !!(G && G.turn && carried.row === G.turn.guesses.length && carried.key === turnKeyOf(G.turn) && carried.at[i] && current[i] === carried.at[i]);
 const onlyCarried = () => current.padEnd(5, ' ').split('').every((ch, i) => ch === ' ' || carriedHere(i));
@@ -2993,7 +2995,7 @@ function addLetter(l){
   putAt(p, l); gapAt = -1; stickAt = -1; backAt = -1;
   let next;
   if(p === pinAt) next = p;   // (December 5: always one square to the right, round the horn, unless pinned there)
-  else { next = (p + 1) % 5; for(let k = 0; k < 4 && next !== p && carriedHere(next); k++) next = (next + 1) % 5; lastFill = -1; }   // (the 5th square too: round the horn to the first; over the carried greens)
+  else { next = (p + 1) % 5; lastFill = -1; }   // (the 5th square too: round the horn to the first; the carried greens get the gold square too)
   if(next !== p && !emptyAt(p)) opened.delete(p);
   if(cursorAt != null) cursorAt = next; else holdAt = next;
   FairPlay.letter(current.replace(/ /g, '').length); renderCurrentRow();
@@ -3246,11 +3248,12 @@ function start(d){
   current = ''; carried = { row: -1, at: [], key: '' }; triedInvalid = new Set(); cursorRow = -1; gapAt = -1; fullAt = 0; stickAt = -1; tappedGap = false; pinAt = -1;
   $('giLeague').textContent = d.race; $('giStable').textContent = d.stable; $('giJockey').textContent = d.jockey; $('giHorse').textContent = d.horse;
   $('dateBox').innerHTML = '<span class="dbTwo">Puzzle ' + d.day + ' of ' + d.total + '<br>' + d.date + '</span>';
-  $('nextPuzzleBtn').disabled = !d.next;
+  $('nextPuzzleBtn').disabled = !d.next; $('nextPuzzleBtn').textContent = 'Next Puzzle';
   buildGrid(); buildKeyboard(); $('msg').textContent = ''; $('result').textContent = '';
   renderCurrentRow(); phoneFit(); setTimeout(phoneFit, 50); try{ ShareRes.refresh(); }catch(e){}
   setTimeout(() => { try{ Dice.sync(); }catch(e){} }, 120); }   // (Wordy Derby's die puts in a starting word, if its auto fill is on)
-window.addEventListener('message', e => { const d = e.data || {}; if(d.rdd === 'start') start(d); });
+window.addEventListener('message', e => { const d = e.data || {}; if(d.rdd === 'start') start(d);
+  else if(d.rdd === 'nextOk'){ $('nextPuzzleBtn').disabled = !d.on; if(d.label) $('nextPuzzleBtn').textContent = d.label; } });   /* (the sample race: the next day's puzzle is ready straight away) */
 window.addEventListener('resize', phoneFit);
 buildGrid(); buildKeyboard(); phoneFit();
 /* until the game hands over a word (a race's ▶ Play), there's no puzzle: a note over the empty board, and no typing */

@@ -4107,7 +4107,7 @@ function drawStallRow(i, front, ground, top, S, D, gap, h, cols, sw){
     const dt = by + bh + pw * .4;
     [[gx + D, 1], [gx, -1]].forEach(([ex, dirn]) => {
       const out = 16 * S * sw;
-      ctx.fillStyle = '#0f3d22'; ctx.beginPath(); ctx.moveTo(ex - dirn * pw * .5 * (1 - sw), dt); ctx.lineTo(ex + dirn * Math.max(pw * .5, out), dt + 4 * S * sw); ctx.lineTo(ex + dirn * Math.max(pw * .5, out), ground - 2 * S * sw); ctx.lineTo(ex - dirn * pw * .5 * (1 - sw), ground); ctx.closePath(); ctx.fill();
+      if(sw < .99){ ctx.globalAlpha = 1 - sw; ctx.fillStyle = '#0f3d22'; ctx.beginPath(); ctx.moveTo(ex - dirn * pw * .5 * (1 - sw), dt); ctx.lineTo(ex + dirn * Math.max(pw * .5, out), dt + 4 * S * sw); ctx.lineTo(ex + dirn * Math.max(pw * .5, out), ground - 2 * S * sw); ctx.lineTo(ex - dirn * pw * .5 * (1 - sw), ground); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1; }   /* (the dark door panel fades as the doors swing open: only the gold doors show) */
       ctx.strokeStyle = '#f2c200'; ctx.lineWidth = Math.max(.7, 1.3 * S); ctx.beginPath();
       const ox = ex + dirn * (sw > 0 ? out * .85 : pw * .1); ctx.moveTo(ex + dirn * pw * .15, dt + 1 * S); ctx.lineTo(ox, (dt + ground) / 2); ctx.lineTo(ex + dirn * pw * .15, ground - 1 * S); ctx.stroke(); });
     // the wheels, under the nearest stall
@@ -4789,7 +4789,7 @@ let MOVE = null;
 function waitMove(d, go){ clearTimeout(MOVE && MOVE.t); CRUISE = d > 1; CRUN = 0; MOVE = { d, t: setTimeout(() => { MOVE = null; if(go) go(); else goDay(d); }, 5000) }; }
 function dropMove(snap){ if(snap) callOff(); CRUISE = false; if(!MOVE) return; clearTimeout(MOVE.t); const d = MOVE.d; MOVE = null; if(snap) snapTo(d); }
 document.getElementById('pgRace').addEventListener('click', e => { if(e.target.closest('#fullBtn,#nextBtn,#prevBtn,#restartBtn,#rpBtn,.autoBtn')){ dropMove(false); callOff(); } }, true);   /* (flags, Zoom and sound don't stop it) */
-function showView(v){ if(v !== 'race' && v !== 'puzzle') coach(null); if(v === 'races' && document.body.dataset.view !== 'races') closeSecs(); document.body.dataset.view = v; window.scrollTo(0, 0); if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) dropMove(true);
+function showView(v){ if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) coach(null); if(v === 'races' && document.body.dataset.view !== 'races') closeSecs(); document.body.dataset.view = v; window.scrollTo(0, 0); if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) dropMove(true);
   if(v === 'race' || (v === 'puzzle' && document.body.classList.contains('duo'))){ resize(); } else { setAuto(false); setBack(false); closeCard(); } }
 /* THE REPLAY TAB: each race, run from the starting gate to its latest day (a finished race to the finish line) */
 
@@ -5106,7 +5106,8 @@ function setLbl(t){ const el = document.getElementById('progLbl'); if(!document.
   if(el.dataset.t === t) return; el.dataset.t = t; el.innerHTML = '<span class="mq">' + esc(t) + '</span>';
   requestAnimationFrame(() => { const sp = el.firstChild; if(!sp) return; const over = sp.scrollWidth - el.clientWidth;
     if(over > 2){ sp.style.setProperty('--mq', -(over + 12) + 'px'); sp.style.animationDuration = Math.max(4, (over + 12) / 22 + 3) + 's'; sp.classList.add('run'); } }); }
-document.getElementById('pzBack').onclick = () => { if(PZ && PZ.race && RACES.includes(PZ.race) && PZ.race.play) showView('puzzle'); else if((CR || SPLAY) && RACES[0] && RACES[0].play) startPuzzle(RACES[0]); else { showView('races'); drawRaces(); } };   // (the phone: back to the puzzle)
+document.getElementById('pzBack').onclick = () => { if(SPLAY && RACES[0].done){ showView('puzzle'); return; }   /* (the sample race over: its puzzle, with Play Again) */
+  if(PZ && PZ.race && RACES.includes(PZ.race) && PZ.race.play) showView('puzzle'); else if((CR || SPLAY) && RACES[0] && RACES[0].play) startPuzzle(RACES[0]); else { showView('races'); drawRaces(); } };   // (the phone: back to the puzzle)
 function openRace(d){ PRESENT = Math.max(1, Math.min(DAYS, d)); showView('race'); setAuto(false); setBack(false); autoView(Math.max(0, Math.min(DAYS, d))); snapTo(Math.max(0, Math.min(DAYS, d))); updateUI(); }
 const DEMO = (() => { try{ const s = JSON.parse(sessionStorage.getItem('rdd_demo_pick') || 'null'); if(s) return s; }catch(e){} return { n: NPLAYERS, d: 14 }; })();
 document.getElementById('sampleBox').addEventListener('click', e => {
@@ -5158,7 +5159,8 @@ window.addEventListener('message', e => { const d = e.data || {}; if(e.source !=
   else if(d.rdd === 'done'){ if(PZ.race && d.starter) PZ.race.used.push(d.starter); finishPuzzle(d.score); }
   else if(d.rdd === 'pzb'){ if(d.b !== window.PZB_RAW){ window.PZB_RAW = d.b; if(document.body.classList.contains('duo')) resize(); } }   // (in the puzzle frame's own pixels: scaled to the screen at each layout, as the frame's size follows the window)
   else if(d.rdd === 'view'){ const r = PZ.race; openRace(r === RACES[0] ? r.today - 1 : TODAY - 1); }
-  else if(d.rdd === 'next'){ const r = RACES.find(q => q !== PZ.race && q.play); if(r) startPuzzle(r); } });
+  else if(d.rdd === 'next'){ if(SPLAY){ if(RACES[0].play) startPuzzle(RACES[0]); else if(RACES[0].done) goSamplePlay(); return; }
+    const r = RACES.find(q => q !== PZ.race && q.play); if(r) startPuzzle(r); } });
 // the puzzle done: your score goes in for today, the standings are worked out again, and it's straight to the track,
 // where your horse runs today's furlong to its new place (in the Acme race; the other made-up races all show that one for now)
 function finishPuzzle(score){ if(!PZ.race) return; const r = PZ.race, d = r === RACES[0] ? r.today : TODAY;
@@ -5168,6 +5170,7 @@ function finishPuzzle(score){ if(!PZ.race) return; const r = PZ.race, d = r === 
     const save = () => window.RDDNET && RDDNET.saveScore ? RDDNET.saveScore(r.clubId, key, score).catch(() => {}) : null;
     if(window.RDDNET && RDDNET.state === 'in') save(); else window.addEventListener('rdd-net', function f(){ if(RDDNET.state === 'in'){ window.removeEventListener('rdd-net', f); save(); } }); }
   // (the final puzzle, as in Wordy Derby: straight on to the whole race, start to finish; any other day: that day's move)
+  if(SPLAY && r === RACES[0]) try{ pzFrame.contentWindow.postMessage({ rdd: 'nextOk', on: true, label: d >= DAYS ? 'Play Again' : 'Next Puzzle' }, '*'); }catch(e){}   /* (the puzzle's Next Puzzle button: the next day, or after day 7 a new sample race) */
   if(SPLAY && r === RACES[0]) setTimeout(() => { if(document.body.dataset.view !== 'race' && !document.body.classList.contains('duo')) return;
     if(d >= DAYS) coach('<b class="t">That’s the finish!</b><p>Your horse, with its flag up, finished <b>' + myPlace(DAYS) + '</b> of ' + NPLAYERS + '. In a real club race you play one puzzle a day.</p><div class="row2"><button class="pbtn" data-co="again">▶ Play another</button><button class="pbtn ghost" data-co="races">Back to Races</button></div>');
     else coach('<b class="t">Day ' + d + ' of ' + DAYS + ' done · you’re ' + myPlace(d) + '</b><p>' + (d === 1 ? 'Your horse is the one with its flag up. Each puzzle moves the race one day, and every horse moves to its place by its average so far.' : 'Your horse waits 5 seconds so you can find its flag, then runs to its new place.') + '</p><div class="row2"><button class="pbtn" data-co="next">▶ Play Day ' + (d + 1) + '</button><button class="pbtn ghost" data-co="ok">Watch first</button></div>'); }, 1500);
