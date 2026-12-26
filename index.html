@@ -463,14 +463,15 @@ body.ph .recT{font-size:12px}body.ph .recT th{font-size:11px;padding:5px 5px}bod
 .dStr .q{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:3px;border:1px dashed #cdbf92;background:transparent;font:700 9px/1 Georgia,serif;font-style:normal;color:#fff;overflow:hidden}
 .dStr .q[class*=' s']{border:1px solid rgba(0,0,0,.4)}
 .dStr .s1,.dStr .s2,.dStr .s3{background:#2e8b3a}.dStr .s4,.dStr .s5{background:#f0c420;color:#1e1408}
-.dStr .s6,.dStr .s7{background:#8b8a86}.dStr .s7.miss{background:#d62828;color:#000}
+.dStr .s6,.dStr .s7{background:#8b8a86}
+.dStr .q.off{position:relative}.dStr .q.miss.off::after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' preserveAspectRatio='none'%3E%3Cline x1='10' y1='0' x2='0' y2='10' stroke='%23000' stroke-width='1.25' vector-effect='non-scaling-stroke' shape-rendering='geometricPrecision'/%3E%3C/svg%3E") center/100% 100% no-repeat}.dStr .q.off::after{content:'';position:absolute;inset:-1px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' preserveAspectRatio='none'%3E%3Cline x1='10' y1='0' x2='0' y2='10' stroke='%23e01010' stroke-width='1.25' vector-effect='non-scaling-stroke' shape-rendering='geometricPrecision'/%3E%3C/svg%3E") center/100% 100% no-repeat}.dStr .s7.miss{background:#d62828;color:#000}
 /* the phone's lists: place over average | horse over rider | the day boxes, 13 to a line | the flag (square) */
 #board .sMv{display:none}
 #board li.sr{grid-template-columns:40px minmax(92px,1fr) minmax(0,max-content) 30px!important;grid-template-rows:auto auto!important;column-gap:6px!important}
 #board .sr .sHo{grid-column:2!important;grid-row:1;font-size:14px}#board .sr .sPy{grid-column:2!important;grid-row:2;font-size:12px}
 #board .sr .bFlag{grid-column:4!important;grid-row:1/3!important;width:28px!important;height:28px!important;justify-self:end;font-size:13px}
 #board .sr .dStr{grid-column:3;grid-row:1/3;grid-template-columns:repeat(var(--c),minmax(0,1fr));width:min(calc(var(--c) * 18px), 205px);max-width:100%;min-width:0}
-#board .sr .dStr .q{font-size:8px}
+#board .sr .dStr .q{font-size:10px}
 body.big:not(.ph) #bigBoard{width:var(--lbwb,340px)!important}
 /* the computer's and big screen's list: the same, with the boxes in as many to a line as fit */
 body.big #bigBoard li.br,body.duo #bigBoard li.br{grid-template-columns:34px minmax(92px,1fr) minmax(0,max-content) 26px!important;justify-content:start;grid-template-rows:auto auto!important;column-gap:5px!important}
@@ -478,9 +479,9 @@ body.big #bigBoard .bMv,body.duo #bigBoard .bMv,body.big #bigBoard .bSc,body.duo
 body.big #bigBoard .bHo,body.duo #bigBoard .bHo{grid-column:2!important;grid-row:1}body.big #bigBoard .bJk,body.duo #bigBoard .bJk{grid-column:2!important;grid-row:2}
 body.big #bigBoard .bFlag,body.duo #bigBoard .bFlag{grid-column:4!important;grid-row:1/3!important;width:24px!important;height:24px!important;justify-self:end;font-size:11px}
 body.big #bigBoard .dStr,body.duo #bigBoard .dStr{grid-column:3;grid-row:1/3;grid-template-columns:repeat(var(--c),minmax(0,1fr));width:min(calc(var(--c) * 15px), 255px);max-width:100%;min-width:0}
-body.big #bigBoard .dStr .q,body.duo #bigBoard .dStr .q{border-color:#8a7a56;font-size:8px}
+body.big #bigBoard .dStr .q,body.duo #bigBoard .dStr .q{border-color:#8a7a56;font-size:10px}
 body.big.ph #bigBoard li.br{grid-template-columns:32px minmax(92px,1fr) minmax(0,max-content) 28px!important}
-body.big.ph #bigBoard .dStr{grid-template-columns:repeat(var(--c),minmax(0,1fr));width:min(calc(var(--c) * 18px), 205px);max-width:100%;min-width:0}body.big.ph #bigBoard .dStr .q{font-size:min(8px, calc(130px / var(--c)))}
+body.big.ph #bigBoard .dStr{grid-template-columns:repeat(var(--c),minmax(0,1fr));width:min(calc(var(--c) * 18px), 205px);max-width:100%;min-width:0}body.big.ph #bigBoard .dStr .q{font-size:min(10.5px, calc(165px / var(--c)))}
 body.big.ph #bigBoard .bFlag{width:26px!important;height:26px!important}
 /* THE RACES PAGE: three sections that open and close, each with a stable horse's head */
 .sec{background:var(--cream);border:3px solid var(--gold);border-radius:16px;margin:0 0 12px;overflow:hidden;color:#2b1a0d}
@@ -538,7 +539,7 @@ body.ph .noPh{display:none}
 <div id="splash" aria-label="Royal Dash Derby"><img src="icons/icon-512.png" alt="Royal Dash Derby"><div class="spLoad" aria-hidden="true">loading<div class="spDots"><i></i><i></i><i></i><i></i></div></div></div>
 <!-- THE TABS: My Races (your races today, your club, friends' clubs, a new club) and My Stable (later) -->
 <nav id="tabs" role="tablist"><span class="tbLogo">ROYAL DASH DERBY</span>
-  <button role="tab" class="tb" data-go="races" id="tabRaces"><span class="tL">My Races</span><span class="tS">Races</span></button><button role="tab" class="tb" data-go="stable" id="tabStable"><span class="tL">My Stable</span><span class="tS">Stable</span></button><button role="tab" class="tb" data-go="replay" id="tabReplay">Replay</button><button role="tab" class="tb" data-go="records" id="tabRecords">Records</button><button role="tab" class="tb" data-go="help" id="tabHelp"><span class="tL">How to Play</span><span class="tS">Playbook</span></button></nav>
+  <button role="tab" class="tb" data-go="races" id="tabRaces"><span class="tL">My Races</span><span class="tS">Races</span></button><button role="tab" class="tb" data-go="stable" id="tabStable"><span class="tL">My Stable</span><span class="tS">Stable</span></button><button role="tab" class="tb" data-go="records" id="tabRecords">Records</button><button role="tab" class="tb" data-go="help" id="tabHelp"><span class="tL">How to Play</span><span class="tS">Playbook</span></button></nav>
 <main id="pgRaces" class="pg"><div class="pgIn">
   <div id="installBar" hidden><img src="icons/icon-192.png" alt=""><span>Put Royal Dash Derby on your phone's home screen, like an app.</span><button class="pbtn" id="installBtn">Add to Home Screen</button><button class="ibX" id="installX" aria-label="Not now">×</button></div>
   <h2 class="pgH">Your Races</h2>
@@ -554,9 +555,9 @@ body.ph .noPh{display:none}
       <table class="allT"><thead><tr><th id="allTh">Club · Owner</th><th class="noPh">Players</th><th class="noPh">Race</th><th></th></tr></thead><tbody id="allList"></tbody></table>
       <p class="hint" id="allNote">Tap a club to pick it, then Join. Invite-only clubs need an invite. Full clubs have no room left.</p>
       <div class="joinRow"><input id="joinCode" placeholder="Have an invite code? (STE-1234)" maxlength="14"><button class="pbtn ghost" id="joinBtn">Join with code</button></div><p id="joinMsg" class="hint"></p></div></section>
-  <section class="sec" id="secSample"><button type="button" class="secH" data-sec="secSample"><img src="assets/head-palomino.png" alt=""><span><b>Watch a Full Sample Race</b><small>The whole race, gate to finish, with the race call</small></span><span class="arr"></span></button>
+  <section class="sec" id="secSample"><button type="button" class="secH" data-sec="secSample"><img src="assets/head-palomino.png" alt=""><span><b>Watch Sample Races Here</b><small>The whole race, gate to finish, with the race call</small></span><span class="arr"></span></button>
     <div class="secB" id="sampleBox"></div></section>
-  <a class="sec secLink" href="https://wordy-derby.netlify.app" target="_blank" rel="noopener"><span class="secH"><img src="assets/head-black.png" alt=""><span><b>To Wordy Derby</b><small>Your own horse, a trophy room, and races with friends</small></span><span class="arr go">›</span></span></a>
+  <a class="sec secLink" href="https://wordy-derby.netlify.app" target="_blank" rel="noopener"><span class="secH"><img src="assets/head-black.png" alt=""><span><b>To Wordy Derby</b><small>Race for trophies, and fill your trophy room. Take your derby dollars winnings to “Turf Wars” and bet on the horses to Win, Place, and Show.</small></span><span class="arr go">›</span></span></a>
 </div></main>
 <main id="pgNewClub" class="pg"><div class="pgIn">
   <button class="back" data-go="races">‹ Your Races</button>
@@ -632,7 +633,18 @@ body.ph .noPh{display:none}
 <ul>
 <li>Solve it on the 1st try and you score <b>1</b>, on the 2nd try <b>2</b>, and so on up to <b>6</b>.</li>
 <li>If you don&rsquo;t solve it in 6 tries, you score <b>7</b>, and the word is shown to you.</li>
-<li><b>Missed a day?</b> That day counts as a <b>7</b>, so try to play every day.</li>
+<li><b>Missed a day?</b> That day counts as a <b>7</b>, so try to play every day. A forgiveness day may take it off later (see below).</li>
+</ul>
+<h3>Forgiveness days</h3>
+<ul>
+<li>Everyone has an off day: sick, busy, or just forgot. So on certain days of the race, your <b>worst score so far</b> is taken off your average.</li>
+<li><b>A month-long race:</b> 3 forgiveness days, on <b>day 10</b>, <b>day 20</b> and <b>day 25</b>.</li>
+<li><b>A 21-day race:</b> 2, on <b>day 10</b> and <b>day 16</b>.</li>
+<li><b>A 14-day race:</b> 1, on <b>day 9</b>.</li>
+<li><b>A 7-day race:</b> none.</li>
+<li>Each time, it&rsquo;s your worst score that hasn&rsquo;t been taken off already. If two are the same, the earlier day goes, so a missed day (a 7) is usually the first to be forgiven.</li>
+<li>Nothing is taken off in a race&rsquo;s last 5 days.</li>
+<li>In the players list, a score that&rsquo;s been taken off has a thin <b>red line</b> through its box. It stays there, but it no longer counts toward your average.</li>
 </ul>
 <h3>How it moves your horse</h3>
 <ul>
@@ -641,8 +653,8 @@ body.ph .noPh{display:none}
 <li><b>Day 1:</b> after your first puzzle, the race runs from the starting gate to the end of day 1.</li>
 <li><b>Each day after that:</b> after the puzzle, the track comes up. You get a few seconds to find your horse, then the horses move from yesterday&rsquo;s spots to today&rsquo;s.</li>
 <li><b>The last day:</b> after your final puzzle, the whole race runs from start to finish, even if some players haven&rsquo;t played yet.</li>
-<li><b>Yesterday&rsquo;s Move:</b> once everyone has played a day, or the next day comes, whichever is first, the day&rsquo;s official move is ready on the <b>Replay</b> tab, with every player&rsquo;s score counted. The tab lights up green. <b>Start to present</b> there runs the whole race so far.</li>
-<li><b>The official finish:</b> once every player has played the last day, or the next day comes, whichever is first, the official final race is ready on the <b>Replay</b> tab. With the sound on, it comes with a full race call. The tab lights up green to let you know.</li>
+<li><b>Yesterday&rsquo;s Move:</b> once everyone has played a day, or the next day comes, whichever is first, the day&rsquo;s official move is ready in <b>Your Clubs and Friends&rsquo; Clubs</b> (the club&rsquo;s <b>Watch</b> button), with every player&rsquo;s score counted. The tab lights up green. <b>Start to present</b> there runs the whole race so far.</li>
+<li><b>The official finish:</b> once every player has played the last day, or the next day comes, whichever is first, the official final race is ready in <b>Your Clubs and Friends&rsquo; Clubs</b> (the club&rsquo;s <b>Watch</b> button). With the sound on, it comes with a full race call. The tab lights up green to let you know.</li>
 </ul>
 <h3>On the track</h3>
 <ul>
@@ -675,7 +687,7 @@ body.ph .noPh{display:none}
       <div id="winCard" hidden><canvas id="winPic" width="534" height="332"></canvas><p id="winTxt"></p><button class="btn primary" id="winClose">Close</button></div>
     </div>
     <div id="rpBox" hidden>
-      <div id="progRow"><div id="prog" title="Jump to a day"><div id="progTurns"></div><div id="progFill"></div></div><span id="progLbl"></span><button class="rb" id="pzBack" type="button">To Puzzle</button></div>
+      <div id="progRow"><div id="prog" title="Jump to a day"><div id="progTurns"></div><div id="progFill"></div></div><span id="progLbl"></span><button class="rb" id="pzBack" type="button">To Puzzle</button><button class="rb" id="toClub" type="button" hidden>‹ Back to club</button></div>
       <span id="rpBtns"><button class="rb" id="backAuto" aria-label="Auto back" title="Auto back" style="display:none">⏪</button><button class="rb" id="prevBtn" aria-label="Back one day" title="Back one day">◀</button><button class="rb" id="nextBtn" aria-label="Next day" title="Next day">▶</button><button class="rb wide autoBtn" aria-label="Continue" title="Continue the race from here">▶ Continue</button><button class="rb" id="restartBtn" aria-label="Start over" title="Start over">↺</button><button class="rb wide primary" id="fullBtn">▶ Start to finish</button><button class="rb wide" id="clearFlags">Clear flags</button><button class="rb" id="sndBtn" aria-label="Sound" title="Sound">🔈</button><i class="brk"></i><button class="rb wide" id="azBtn" title="Sort the list">A–Z</button><button class="rb wide zoomBtn" id="zoomBig" title="Zoom">🔍 Zoom</button><button class="rb" id="bigBtn" aria-label="Big screen" title="Big screen">📺</button><button class="rb" id="rpX" aria-label="Close">×</button><button class="rb wide" id="exitBig2" type="button">Exit Big Screen</button></span><div id="rpL3"></div><div id="rotMsg">📱 Turn your phone upright to watch the race</div>
       <span id="dayLbl"></span>
     </div>
@@ -3244,9 +3256,16 @@ if(CR){ const G25 = NPLAYERS <= 25 ? 25 : 50, used = new Set(), names = new Set(
       p.scores.push(v); p.missed.push(miss); p.played.push(pl); } }); }
 // standings after day d (1..DAYS); day 0 is the post parade
 const ST = [null];
+/* FORGIVENESS DAYS: a player's worst day is taken off their average on set days of the race (a missed day, a bad day).
+   A month: on day 10, day 20 and day 25. 21 days: day 10 and day 16. 14 days: day 9. None in a race's last 5 days.
+   Each time it's the worst score so far that hasn't been taken off already (the earliest, when two are the same) */
+const DROP_AT = DAYS >= 28 ? [10, 20, 25] : DAYS >= 21 ? [10, DAYS - 5] : DAYS >= 14 ? [DAYS - 5] : [];
+function dropsAt(sc, d){ const out = new Set();
+  DROP_AT.forEach(t => { if(t > d) return; let k = -1; for(let i = 0; i < t; i++) if(!out.has(i) && Number.isFinite(sc[i]) && (k < 0 || sc[i] > sc[k])) k = i; if(k >= 0) out.add(k); });
+  return out; }
 function buildST(){ ST.length = 1;   // (built again when you play a day's puzzle)
 for(let d = 1; d <= DAYS; d++){
-  const rows = P.map(p => { const s = p.scores.slice(0, d); return { id: p.id, avg: s.reduce((a, b) => a + b, 0) / d, last: s[d - 1] }; });
+  const rows = P.map(p => { const s = p.scores.slice(0, d), off = dropsAt(s, d), k = s.filter((_, i) => !off.has(i)); return { id: p.id, avg: k.reduce((a, b) => a + b, 0) / k.length, last: s[d - 1], off }; });
   rows.sort((a, b) => a.avg - b.avg || a.id - b.id);
   rows.forEach((r, k) => { r.place = k ? (Math.abs(r.avg - rows[k - 1].avg) < 1e-9 ? rows[k - 1].place : k + 1) : 1; });
   rows.forEach(r => r.tied = rows.filter(q => q.place === r.place).length > 1);
@@ -4557,9 +4576,6 @@ function openCard(id){
       st('Best day', bestDay === 7 ? '—' : bestDay) +
       st('Days played', d + ' of ' + DAYS) +
     '</div>') +
-    // every day of the race, two rows of 15: that day's score (7 when the player didn't play), blank for days still to come
-    '<div class="cdDays" aria-label="Scores by day">' + Array.from({ length: DAYS }, (_, i) => { const sc = i < day ? p.scores[i] : null;
-      return '<span class="dy' + (sc == null ? ' todo' : ' s' + sc + (sc === 7 && p.missed[i] ? ' miss' : '')) + (i === day - 1 ? ' now' : '') + '" title="Day ' + (i + 1) + '">' + (sc == null ? '' : sc) + '</span>'; }).join('') + '</div>' +
     '<p class="cdStable">' + esc(p.stable) + '</p>' +   // (the stable's name; the Visit Stable / My Stable button below goes there)
     '<div class="cdBtns">' + (id === ME ? '<button id="cdStable">' + BARN + ' My Stable</button>' : '<button id="cdStable">' + BARN + ' Visit Stable</button>') + '<button id="cdPoint">' + (hasLabel(id) ? 'Remove its flag' : '🚩 Flag this horse') + '</button>' + '<button id="cdClose2">Close</button></div>';
   document.getElementById('cdClose2').onclick = closeCard;
@@ -4592,8 +4608,9 @@ function updateUI(){
   // and the flag button under the name at the right, with the horse's silks color in its corner
   /* THE DAY BOXES on each row: one square per day of the race, filled in with that day's score as the race goes (1–3 green,
      4–5 yellow, 6–7 grey; a day not played: red with a black 7); days still to come are an empty grey outline */
-  const strip = p => '<span class="dStr" style="--n:' + DAYS + ';--c:' + Math.ceil(DAYS / 3) + '">' + Array.from({ length: DAYS }, (_, i) => { const sc = i < day ? p.scores[i] : null, ok = Number.isInteger(sc);
-    return '<i class="q' + (ok ? ' s' + sc + (sc === 7 && p.missed[i] ? ' miss' : '') : '') + '" title="Day ' + (i + 1) + (ok ? ': ' + (sc === 7 && p.missed[i] ? 'not played' : sc) : '') + '">' + (ok ? sc : '') + '</i>'; }).join('') + '</span>';
+  const strip = p => { const off = day > 0 && ST[day] ? ST[day].by[p.id].off : new Set();   /* (forgiveness days: struck through) */
+    return '<span class="dStr" style="--n:' + DAYS + ';--c:' + Math.ceil(DAYS / 3) + '">' + Array.from({ length: DAYS }, (_, i) => { const sc = i < day ? p.scores[i] : null, ok = Number.isInteger(sc), x = off.has(i);
+    return '<i class="q' + (ok ? ' s' + sc + (sc === 7 && p.missed[i] ? ' miss' : '') : '') + (x ? ' off' : '') + '" title="Day ' + (i + 1) + (ok ? ': ' + (sc === 7 && p.missed[i] ? 'not played' : sc) : '') + (x ? ' (forgiven: not counted)' : '') + '">' + (ok ? sc : '') + '</i>'; }).join('') + '</span>'; };
   const card = (p, pl, av, mv) => '<li data-id="' + p.id + '" class="sr' + (p.id === pointerOn ? ' me' : '') + '"><b class="sPl">' + pl + '</b><span class="sAv">' + av + '</span>' +
     '<b class="sHo">' + esc(p.horse) + '</b><i class="sPy">' + esc(p.player) + '</i>' + flagBtn(p.id) + strip(p) + '</li>';
   const ps = sortAZ ? P.slice().sort((a, b) => a.horse.localeCompare(b.horse)) : P;
@@ -4750,7 +4767,7 @@ let MOVE = null;
 function waitMove(d, go){ clearTimeout(MOVE && MOVE.t); MOVE = { d, t: setTimeout(() => { MOVE = null; if(go) go(); else goDay(d); }, 5000) }; }
 function dropMove(snap){ if(snap) callOff(); if(!MOVE) return; clearTimeout(MOVE.t); const d = MOVE.d; MOVE = null; if(snap) snapTo(d); }
 document.getElementById('pgRace').addEventListener('click', e => { if(e.target.closest('#fullBtn,#nextBtn,#prevBtn,#restartBtn,#rpBtn,.autoBtn')){ dropMove(false); callOff(); } }, true);   /* (flags, Zoom and sound don't stop it) */
-function showView(v){ document.body.dataset.view = v; window.scrollTo(0, 0); if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) dropMove(true);
+function showView(v){ if(v === 'races' && document.body.dataset.view !== 'races') closeSecs(); document.body.dataset.view = v; window.scrollTo(0, 0); if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) dropMove(true);
   if(v === 'race' || (v === 'puzzle' && document.body.classList.contains('duo'))){ resize(); } else { setAuto(false); setBack(false); closeCard(); } }
 /* THE REPLAY TAB: each race, run from the starting gate to its latest day (a finished race to the finish line) */
 
@@ -4850,7 +4867,7 @@ window.__callFinish = () => { if(!CALL.armed) return; CALL.armed = false; const 
 function playedOf(r, i){ return i === 0 ? (r.done ? DAYS : Math.max(0, r.today - 1)) : (r.starts ? 0 : Math.max(0, Math.min(DAYS, r.today - 1))); }
 /* the official final race is ready (in the sample race, everyone else has already played): the Replay tab lights up green
    until it's watched */
-function markReplay(){ document.getElementById('tabReplay').classList.toggle('ready', RACES.some(r => r.finalNew || r.moveNew)); }
+function markReplay(){ const tr = document.getElementById('tabReplay'); if(tr) tr.classList.toggle('ready', RACES.some(r => r.finalNew || r.moveNew)); }
 function drawReplay(){ const el = document.getElementById('replayList'); if(!el) return;
   el.innerHTML = RACES.map((r, i) => { const n = playedOf(r, i), tot = i === 0 ? DAYS : 30;
     const sub = r.club + ' · ' + (n === 0 ? 'No days run yet' : (n >= tot ? 'Finished · all ' + tot + ' days' : 'Day ' + n + ' of ' + tot));
@@ -4941,10 +4958,10 @@ function drawRecords(){ if(!REC) buildRecords(); const el = document.getElementB
 document.getElementById('recBody').addEventListener('click', e => { const h = e.target.closest('[data-rs]'); if(!h) return; RECSORT = h.dataset.rs; drawRecords(); });
 /* THE RACES PAGE: invitations; Your Clubs and Friends' Clubs; All Clubs; Watch a Full Sample Race. Each section opens
    and closes with a tap on its heading (remembered on this device) */
-const SECS = (() => { try{ return JSON.parse(localStorage.getItem('rdd_secs') || 'null') || { secMine: true }; }catch(e){ return { secMine: true }; } })();
-document.querySelectorAll('#pgRaces .sec').forEach(s => s.classList.toggle('open', !!SECS[s.id]));
+var SECS = {};   /* (every section starts closed each time Your Races opens) */
+function closeSecs(){ if(SECS) for(const k in SECS) delete SECS[k]; document.querySelectorAll('#pgRaces .sec').forEach(s => s.classList.remove('open')); }
 document.getElementById('pgRaces').addEventListener('click', e => { const h = e.target.closest('[data-sec]'); if(!h) return; const s = document.getElementById(h.dataset.sec);
-  s.classList.toggle('open'); SECS[s.id] = s.classList.contains('open'); try{ localStorage.setItem('rdd_secs', JSON.stringify(SECS)); }catch(x){}
+  s.classList.toggle('open'); SECS[s.id] = s.classList.contains('open');
   if(s.id === 'secAll' && SECS.secAll && NET.state === 'in' && NET.loadAll && !NET.all) NET.loadAll().catch(() => {}); });
 /* (a club's race today: which day it is, from its start day and length; a monthly club's race runs each calendar month) */
 function clubDay(c){ const now = isoDay(new Date()); let st = c.start || now;
@@ -5246,7 +5263,9 @@ function drawClub(){ const c = CLUB; if(!c) return; const own = isOwner(c), u = 
   document.getElementById('clCount').textContent = n + ' player' + (n === 1 ? '' : 's') + (cap ? ' · ' + Math.max(0, cap - n) + ' spots left' : '');
   if(!member){ document.getElementById('clPlayers').innerHTML = '<p class="hint" style="margin:0">Join the club to see who’s playing.</p>'; }
   else { const today = isoDay(new Date()), dates = []; for(let d = 1; d <= Math.min(cd.n, Math.max(0, cd.day - 1)); d++){ const [y, m, dd] = cd.start.split('-').map(Number); dates.push(isoDay(new Date(y, m - 1, dd + d - 1))); }
-    const rows = (c.members || []).map(id => { const m = by[id] || {}, sc = m.scores || {}, vals = dates.map(k => sc[k] != null ? sc[k] : 7), plus = sc[today] != null ? [sc[today]] : [], all = vals.concat(plus);
+    const dropT = cd.n >= 28 ? [10, 20, 25] : cd.n >= 21 ? [10, cd.n - 5] : cd.n >= 14 ? [cd.n - 5] : [];   /* (forgiveness days, as in the race) */
+    const kept = arr => { const off = new Set(); dropT.forEach(t => { if(t > arr.length) return; let k = -1; for(let i = 0; i < t; i++) if(!off.has(i) && (k < 0 || arr[i] > arr[k])) k = i; if(k >= 0) off.add(k); }); return arr.filter((_, i) => !off.has(i)); };
+    const rows = (c.members || []).map(id => { const m = by[id] || {}, sc = m.scores || {}, vals = dates.map(k => sc[k] != null ? sc[k] : 7), plus = sc[today] != null ? [sc[today]] : [], all = kept(vals.concat(plus));
       return { id, m, avg: all.length ? all.reduce((a, b) => a + b, 0) / all.length : null, played: sc[today] != null }; });
     rows.sort((a, b) => (a.avg == null) - (b.avg == null) || (a.avg || 0) - (b.avg || 0) || String(a.m.player || '').localeCompare(b.m.player || ''));
     rows.forEach((r, i) => { r.place = r.avg == null ? '—' : i && rows[i - 1].avg != null && Math.abs(rows[i - 1].avg - r.avg) < 1e-9 ? rows[i - 1].place : i + 1; });
@@ -5291,6 +5310,8 @@ function goClubRace(c, mem){ const by = {}, me = myUid(); mem.forEach(m => { by[
   try{ sessionStorage.setItem('rdd_clubrace', JSON.stringify(cr)); sessionStorage.setItem('rdd_nosplash', '1'); }catch(e){}
   NET.unwatch && NET.unwatch(); location.hash = 'clubrace'; location.reload(); }
 async function enterClubRace(id){ try{ const c = await NET.getClub(id), mem = await NET.getMembers(id); if(c) goClubRace(c, mem); }catch(e){ alert('Couldn’t open the club’s race: ' + (e.code || e.message)); } }
+/* (in a club's race: the way back to its club page) */
+{ const tc = document.getElementById('toClub'); if(CR){ tc.hidden = false; tc.onclick = () => { if(NET.state === 'in') openClub(CR.id); else { showView('races'); drawRaces(); } }; } }
 document.getElementById('clToRace').onclick = () => { if(CLUB) enterClubRace(CLUB.id); };
 document.getElementById('clEdit').onclick = () => openClubForm(true);
 document.getElementById('clPlayers').addEventListener('click', async e => { const b = e.target.closest('[data-rm]'); if(!b) return; const u = b.dataset.rm, m = CMEM.find(x => x.uid === u) || {};
