@@ -482,7 +482,7 @@ body.cbMode #grid .cell.g.winOn{background:#ff9a52!important;border-color:#8a3a0
 .keyboard{display:flex;flex-direction:column;gap:6px;width:100%;max-width:420px;margin:0 auto;}
 .krow{display:flex;gap:5px;justify-content:center;}
 :root{--kbBg:#fff;--kbFg:#1a1a1a;--kbEdge:#000}
-body:not(.phoneP){--kbBg:#fff;--kbFg:#1a1a1a;--kbEdge:#000}   /* (the computer keeps white keys) */
+/* (the computer and the phone both take the keys color from the Colors wheel) */
 /* (the keys', tiles' and background colors are set by the color button: see LOOK COLORS) */
 .key{background:var(--kbBg);border:1px solid var(--kbEdge);border-radius:4px;padding:0;height:44px;flex:1;max-width:36px;
   font-weight:700;font-size:12px;color:var(--kbFg);cursor:pointer;text-align:center;}
@@ -2292,6 +2292,8 @@ body:not(.phoneP) #padBtns #sharePuz[hidden]{visibility:visible;display:flex;bac
 body.phoneP #sharePuz[hidden]{display:flex;background:#b9b9b9;border-color:#8f8f8f;color:#3a3a3a;opacity:1;pointer-events:none;cursor:default}
 
 #noPuz{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;background:rgba(217,217,217,.88);border-radius:8px;z-index:5;font:15px Georgia,serif;color:#2a1a08}#noPuz b{font-size:20px;color:#14532d}#noPuz span b{font-size:inherit}#noPuz[hidden]{display:none}
+.missWord{display:inline-block;font-size:1.6em;line-height:1.15;background:#ffd23f;color:#3a1a00;padding:1px 8px;margin:0 2px;border-radius:6px;border:2px solid #c0392b;font-weight:900;letter-spacing:2px;animation:mwPulse 1s ease-in-out infinite}
+@keyframes mwPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,210,63,.9)}50%{box-shadow:0 0 10px 4px rgba(255,210,63,.9);transform:scale(1.08)}}
 </style>
 <style>
 /* ROYAL DASH DERBY: Wordy Derby's own puzzle (its styles above, copied as they are), shown alone in the page */
@@ -3155,8 +3157,8 @@ function winBlink(row, miss, score){ T.done = true; T.score = score; current = '
   const id = setInterval(() => { const on = n % 3 !== 2; cells.forEach(c => c.classList.toggle(cls, on)); if(++n >= 15){ clearInterval(id); cells.forEach(c => c.classList.remove(cls)); } }, 167);
   const msg = $('msg');
   if(score < 7) msg.textContent = 'Solved in ' + score + (score === 1 ? ' try!' : ' tries!') + ' Off to the track…';
-  else { msg.textContent = 'The word was '; const b = document.createElement('b'); b.className = 'missWord flash'; b.textContent = T.word; msg.append(b, '. Today scores a 7. Off to the track…'); }
-  setTimeout(() => parent.postMessage({ rdd: 'done', score, starter: T.guesses[0] }, '*'), score < 7 ? 2700 : 3400); }
+  else { msg.textContent = 'The secret word was '; const b = document.createElement('b'); b.className = 'missWord'; b.textContent = T.word; msg.append(b, ' · Today scores a 7. Off to the track…'); }
+  setTimeout(() => parent.postMessage({ rdd: 'done', score, starter: T.guesses[0] }, '*'), score < 7 ? 2700 : 5000); }   /* (a missed word: 5 seconds to see the secret word) */
 $('viewRaceBtn').addEventListener('click', () => parent.postMessage({ rdd: 'view' }, '*'));
 $('nextPuzzleBtn').addEventListener('click', () => parent.postMessage({ rdd: 'next' }, '*'));
 // ---- the L-shaped ENTER and BACK keys on a phone (Wordy Derby's shapeLKeys, as it is) ----

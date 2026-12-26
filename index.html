@@ -281,6 +281,10 @@ body:not([data-view=race]) #pgRace{position:fixed;left:0;top:0;width:100%;height
 .clubBox{background:#6f4524;border:3px solid var(--gold);border-radius:12px;padding:10px 12px;color:#f5efd6}
 .clubBox h3{margin:0 0 6px;color:#fff8de;font-size:17px}.clubBox h3.mt{margin-top:14px}
 .cbName{margin:0;font-weight:700;font-size:16px;color:#ffd21f}.cbSub{margin:4px 0 8px;font-size:13px;color:#e8dcb6}
+#coach{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:60;width:min(440px,calc(100vw - 20px));box-sizing:border-box;background:#fffaf0;border:3px solid #c9a24a;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:10px 12px;font:15px/1.4 Georgia,serif;color:#3a2c12;display:flex;gap:10px;align-items:flex-start}
+#coach[hidden]{display:none}#coach img{width:44px;height:44px;flex:none}#coach b.t{display:block;color:#0f3d0f;font-size:16px;margin-bottom:2px}#coach p{margin:0 0 8px}#coach .row2{display:flex;gap:8px;flex-wrap:wrap}
+#coach.mid{top:50%;bottom:auto;transform:translate(-50%,-50%)}#coach .x{position:absolute;right:6px;top:2px;border:0;background:none;font-size:20px;color:#8a7a5a;cursor:pointer}
+#coach i.g,#coach i.y,#coach i.k{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:3px}#coach i.g{background:#3a9a3a}#coach i.y{background:#d9b227}#coach i.k{background:#8a8a8a}
 .pbtn{font:700 14px Georgia,serif;padding:8px 16px;border-radius:12px;border:2px solid #0f3d0f;background:#2e8b2e;color:#fff;cursor:pointer}
 .pbtn.ghost{background:var(--cream);color:var(--green);border-color:var(--gold)}
 .frList{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -555,7 +559,7 @@ body.ph .noPh{display:none}
       <table class="allT"><thead><tr><th id="allTh">Club · Owner</th><th class="noPh">Players</th><th class="noPh">Race</th><th></th></tr></thead><tbody id="allList"></tbody></table>
       <p class="hint" id="allNote">Tap a club to pick it, then Join. Invite-only clubs need an invite. Full clubs have no room left.</p>
       <div class="joinRow"><input id="joinCode" placeholder="Have an invite code? (STE-1234)" maxlength="14"><button class="pbtn ghost" id="joinBtn">Join with code</button></div><p id="joinMsg" class="hint"></p></div></section>
-  <section class="sec" id="secSample"><button type="button" class="secH" data-sec="secSample"><img src="assets/head-palomino.png" alt=""><span><b>Watch Sample Races Here</b><small>The whole race, gate to finish, with the race call</small></span><span class="arr"></span></button>
+  <section class="sec" id="secSample"><button type="button" class="secH" data-sec="secSample"><img src="assets/head-palomino.png" alt=""><span><b>Watch and Play Sample Races Here</b><small>Watch a whole race, or play a short 7-day one</small></span><span class="arr"></span></button>
     <div class="secB" id="sampleBox"></div></section>
   <a class="sec secLink" href="https://wordy-derby.netlify.app" target="_blank" rel="noopener"><span class="secH"><img src="assets/head-black.png" alt=""><span><b>To Wordy Derby</b><small>Race for trophies, and fill your trophy room. Take your derby dollars winnings to “Turf Wars” and bet on the horses to Win, Place, and Show.</small></span><span class="arr go">›</span></span></a>
 </div></main>
@@ -612,6 +616,7 @@ body.ph .noPh{display:none}
     </div>
   </div>
 </div></main>
+<div id="coach" hidden></div>
 <main id="pgPuzzle" class="pg"><iframe id="pzFrame" src="puzzle.html" title="Today's puzzle"></iframe></main>
 <main id="pgVisit" class="pg"><div class="vsBar"><button type="button" id="vsBack" class="vsBtn">◀ Back</button><span class="vsTxt">Visiting: <b id="vsWho"></b></span></div><iframe id="vsFrame" title="Visiting a stable"></iframe></main>
 <main id="pgHelp" class="pg"><div class="pgIn"><h2 class="pgH">How to Play</h2><div class="hp">
@@ -4612,7 +4617,7 @@ function updateUI(){
   document.getElementById('bigDay').textContent = day === 0 ? 'At the post' : 'Day ' + day + ' of ' + DAYS + ' · ' + phase(day).name + (day === DAYS ? ' · FINAL' : '');
   document.getElementById('prevBtn').disabled = day === 0;
   document.getElementById('nextBtn').disabled = day >= Math.min(DAYS, PRESENT);
-  document.getElementById('fullBtn').textContent = PRESENT >= DAYS ? '▶ Start to finish' : '▶ Start to present';
+  document.getElementById('fullBtn').textContent = document.body.classList.contains('ph') ? '▶ Start' : PRESENT >= DAYS ? '▶ Start to finish' : '▶ Start to present';   /* (the phone: just Start, to leave room) */
   const list = document.getElementById('board'), top = document.getElementById('bigBoard');
   // a Standings row: place over average | the move | the horse's name across the top, the player's name under it,
   // and the flag button under the name at the right, with the horse's silks color in its corner
@@ -4784,7 +4789,7 @@ let MOVE = null;
 function waitMove(d, go){ clearTimeout(MOVE && MOVE.t); CRUISE = d > 1; CRUN = 0; MOVE = { d, t: setTimeout(() => { MOVE = null; if(go) go(); else goDay(d); }, 5000) }; }
 function dropMove(snap){ if(snap) callOff(); CRUISE = false; if(!MOVE) return; clearTimeout(MOVE.t); const d = MOVE.d; MOVE = null; if(snap) snapTo(d); }
 document.getElementById('pgRace').addEventListener('click', e => { if(e.target.closest('#fullBtn,#nextBtn,#prevBtn,#restartBtn,#rpBtn,.autoBtn')){ dropMove(false); callOff(); } }, true);   /* (flags, Zoom and sound don't stop it) */
-function showView(v){ if(v === 'races' && document.body.dataset.view !== 'races') closeSecs(); document.body.dataset.view = v; window.scrollTo(0, 0); if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) dropMove(true);
+function showView(v){ if(v !== 'race' && v !== 'puzzle') coach(null); if(v === 'races' && document.body.dataset.view !== 'races') closeSecs(); document.body.dataset.view = v; window.scrollTo(0, 0); if(v !== 'race' && !(v === 'puzzle' && document.body.classList.contains('duo'))) dropMove(true);
   if(v === 'race' || (v === 'puzzle' && document.body.classList.contains('duo'))){ resize(); } else { setAuto(false); setBack(false); closeCard(); } }
 /* THE REPLAY TAB: each race, run from the starting gate to its latest day (a finished race to the finish line) */
 
@@ -5043,7 +5048,16 @@ function askName(){ const m = mineSaved(), def = m.player && m.player !== 'Steve
 function drawSample(){ const b = document.getElementById('sampleBox'); if(!b) return;
   b.innerHTML = '<div class="chips"><em>Days</em>' + [7, 14, 21, 30].map(n => '<button type="button" class="' + (n === DEMO.d ? 'on' : '') + '" data-dd="' + n + '">' + n + '</button>').join('') + '</div>' +
     '<div class="chips"><em>Horses</em>' + [25, 50].map(n => '<button type="button" class="' + (n === DEMO.n ? 'on' : '') + '" data-dn="' + n + '">' + n + '</button>').join('') + '</div>' +
-    '<div class="row2"><button class="pbtn" data-demo="1">▶ Watch the race</button><span class="hint">Made-up horses, a new race each time.</span></div>'; }
+    '<div class="row2"><button class="pbtn" data-demo="1">▶ Watch the race</button><span class="hint">Made-up horses, a new race each time.</span></div>' +
+    '<div class="row2" style="margin-top:12px;border-top:1px solid #e3d3a4;padding-top:12px"><button class="pbtn" data-splay="1">▶ Play a sample puzzle and race</button><span class="hint">A short 7-day race with 25 horses. Play all 7 days in one sitting, no waiting for the next day.</span></div>'; }
+/* PLAY A SAMPLE: a 7-day race with 25 made-up horses, played straight through, with a few pointers on how to play */
+const SPLAY = !CR && (() => { try{ const v = sessionStorage.getItem('rdd_splay') === '1'; sessionStorage.removeItem('rdd_splay'); return v; }catch(e){ return false; } })();
+function goSamplePlay(){ try{ sessionStorage.removeItem('rdd_clubrace'); sessionStorage.setItem('rdd_horses', '25'); sessionStorage.setItem('rdd_days', '7'); sessionStorage.setItem('rdd_even', '0'); sessionStorage.setItem('rdd_nosplash', '1'); sessionStorage.setItem('rdd_splay', '1'); }catch(e){}
+  history.replaceState(null, '', location.pathname + location.search); location.reload(); }
+const HEADI = '<img src="assets/head-chestnut.png" alt="">';
+function coach(html, mid){ const c = document.getElementById('coach'); if(!c) return; if(!html){ c.hidden = true; c.innerHTML = ''; return; } c.className = mid ? 'mid' : ''; c.innerHTML = HEADI + '<div>' + html + '</div>'; c.hidden = false; }
+document.getElementById('coach').addEventListener('click', e => { const b = e.target.closest('[data-co]'); if(!b) return; const w = b.dataset.co;
+  if(w === 'ok') coach(null); else if(w === 'next'){ coach(null); if(RACES[0].play) startPuzzle(RACES[0]); } else if(w === 'again') goSamplePlay(); else if(w === 'races'){ coach(null); showView('races'); drawRaces(); } });
 /* INVITATIONS: when you sign in, every club you were invited to by email takes you in; a card says so */
 let INVS = (() => { try{ return JSON.parse(localStorage.getItem('rdd_invs') || '[]'); }catch(e){ return []; } })();
 function drawInvites(){ const b = document.getElementById('invBox'); if(!b) return;
@@ -5092,12 +5106,13 @@ function setLbl(t){ const el = document.getElementById('progLbl'); if(!document.
   if(el.dataset.t === t) return; el.dataset.t = t; el.innerHTML = '<span class="mq">' + esc(t) + '</span>';
   requestAnimationFrame(() => { const sp = el.firstChild; if(!sp) return; const over = sp.scrollWidth - el.clientWidth;
     if(over > 2){ sp.style.setProperty('--mq', -(over + 12) + 'px'); sp.style.animationDuration = Math.max(4, (over + 12) / 22 + 3) + 's'; sp.classList.add('run'); } }); }
-document.getElementById('pzBack').onclick = () => { if(PZ && PZ.race && RACES.includes(PZ.race) && PZ.race.play) showView('puzzle'); else if(CR && RACES[0] && RACES[0].play) startPuzzle(RACES[0]); else { showView('races'); drawRaces(); } };   // (the phone: back to the puzzle)
+document.getElementById('pzBack').onclick = () => { if(PZ && PZ.race && RACES.includes(PZ.race) && PZ.race.play) showView('puzzle'); else if((CR || SPLAY) && RACES[0] && RACES[0].play) startPuzzle(RACES[0]); else { showView('races'); drawRaces(); } };   // (the phone: back to the puzzle)
 function openRace(d){ PRESENT = Math.max(1, Math.min(DAYS, d)); showView('race'); setAuto(false); setBack(false); autoView(Math.max(0, Math.min(DAYS, d))); snapTo(Math.max(0, Math.min(DAYS, d))); updateUI(); }
 const DEMO = (() => { try{ const s = JSON.parse(sessionStorage.getItem('rdd_demo_pick') || 'null'); if(s) return s; }catch(e){} return { n: NPLAYERS, d: 14 }; })();
 document.getElementById('sampleBox').addEventListener('click', e => {
   const dn = e.target.closest('[data-dn]'), dd = e.target.closest('[data-dd]');
   if(dn || dd){ e.stopPropagation(); if(dn) DEMO.n = +dn.dataset.dn; if(dd) DEMO.d = +dd.dataset.dd; try{ sessionStorage.setItem('rdd_demo_pick', JSON.stringify(DEMO)); }catch(e){} drawRaces(); return; }
+  if(e.target.closest('[data-splay]')){ e.stopPropagation(); goSamplePlay(); return; }
   if(e.target.closest('[data-demo]')){ e.stopPropagation();
     try{ sessionStorage.setItem('rdd_demo', JSON.stringify({ n: DEMO.n, d: DEMO.d, keepN: sessionStorage.getItem('rdd_horses'), keepD: sessionStorage.getItem('rdd_days') }));
       sessionStorage.setItem('rdd_horses', DEMO.n); sessionStorage.setItem('rdd_days', DEMO.d); sessionStorage.setItem('rdd_even', '0'); sessionStorage.setItem('rdd_nosplash', '1'); }catch(e){}
@@ -5131,7 +5146,8 @@ function wordFor(r){ const bag = bagOf(r); if(r.drew[r.today]) return r.drew[r.t
   return (r.drew[r.today] = w); }
 // (made-up starting words for the days already run)
 RACES.forEach((r, i) => { r.used = []; for(let d = 1; d < r.today; d++) r.used.push(SECRET_WORDS[(i * 389 + d * 211) % SECRET_WORDS.length]); });
-function startPuzzle(r){ PZ.race = r;
+function startPuzzle(r){ PZ.race = r; coach(null);
+  if(SPLAY && r === RACES[0] && r.today === 1) setTimeout(() => coach('<b class="t">How to play</b><p>Guess the secret 5-letter word in 6 tries. After each guess the letters change color: <i class="g"></i>right letter, right spot · <i class="y"></i>in the word, wrong spot · <i class="k"></i>not in the word.</p><p>Your score is how many tries it took (a miss scores 7). <b>Low scores win:</b> the horse with the lowest average leads the race.</p><div class="row2"><button class="pbtn" data-co="ok">Got it</button></div>', true), 400);
   const dt = new Date(); dt.setDate(dt.getDate() - 0);
   const msg = { rdd: 'start', word: wordFor(r), used: r.used, race: r.name, stable: P[ME].stable, jockey: P[ME].player, horse: P[ME].horse,
     day: r.today, total: r === RACES[0] ? DAYS : 30, date: dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), next: RACES.some(q => q !== r && q.play) };
@@ -5152,6 +5168,9 @@ function finishPuzzle(score){ if(!PZ.race) return; const r = PZ.race, d = r === 
     const save = () => window.RDDNET && RDDNET.saveScore ? RDDNET.saveScore(r.clubId, key, score).catch(() => {}) : null;
     if(window.RDDNET && RDDNET.state === 'in') save(); else window.addEventListener('rdd-net', function f(){ if(RDDNET.state === 'in'){ window.removeEventListener('rdd-net', f); save(); } }); }
   // (the final puzzle, as in Wordy Derby: straight on to the whole race, start to finish; any other day: that day's move)
+  if(SPLAY && r === RACES[0]) setTimeout(() => { if(document.body.dataset.view !== 'race' && !document.body.classList.contains('duo')) return;
+    if(d >= DAYS) coach('<b class="t">That’s the finish!</b><p>Your horse, with its flag up, finished <b>' + myPlace(DAYS) + '</b> of ' + NPLAYERS + '. In a real club race you play one puzzle a day.</p><div class="row2"><button class="pbtn" data-co="again">▶ Play another</button><button class="pbtn ghost" data-co="races">Back to Races</button></div>');
+    else coach('<b class="t">Day ' + d + ' of ' + DAYS + ' done · you’re ' + myPlace(d) + '</b><p>' + (d === 1 ? 'Your horse is the one with its flag up. Each puzzle moves the race one day, and every horse moves to its place by its average so far.' : 'Your horse waits 5 seconds so you can find its flag, then runs to its new place.') + '</p><div class="row2"><button class="pbtn" data-co="next">▶ Play Day ' + (d + 1) + '</button><button class="pbtn ghost" data-co="ok">Watch first</button></div>'); }, 1500);
   if(d >= DAYS){ if(r === RACES[0]){ r.done = true; r.finalNew = true; drawRaces(); markReplay(); } openRace(DAYS); flags.add(ME); setTimeout(() => { document.getElementById('fullBtn').click(); if(r === RACES[0]) callArm(); }, 500); return; }   /* (the sample race: everyone else is already in, so the last day's run gets the call) */
   /* EACH DAY'S PUZZLE MOVES THE RACE ONE DAY, as in Wordy Derby: day 1 from the gate to the end of day 1; after that, the
      race opens where it stood and runs just that day. The whole race runs only on the last day, or from Replay */
@@ -5314,22 +5333,26 @@ document.getElementById('clJoin').onclick = async () => { if(!CLUB) return; cons
 /* (in a club's race: once signed in, the players' latest scores are fetched; if anyone has played since, the race opens again with them) */
 if(CR) window.addEventListener('rdd-net', async function f(){ if(NET.state !== 'in' || !NET.getMembers) return; window.removeEventListener('rdd-net', f);
   try{ const c = await NET.getClub(CR.id), mem = await NET.getMembers(CR.id); if(!c) return;
-    const now = JSON.stringify(mem.map(m => [m.uid, m.scores || {}, m.horse || '', m.player || '']).sort()), was = JSON.stringify(CR.members.map(m => [m.uid, m.scores || {}, m.horse || '', m.player || '']).sort());
-    if(now !== was && document.body.dataset.view !== 'puzzle') goClubRace(c, mem); }catch(e){} });
+    /* (compared the same way on both sides: each player's scores in date order, so the order they arrive in doesn't matter) */
+    const key = list => list.map(m => m.uid + '|' + Object.keys(m.scores || {}).sort().map(k => k + '=' + m.scores[k]).join(',') + '|' + (m.horse || '') + '|' + (m.player || '')).sort().join('\n');
+    const same = key(crMembers(c, mem)) === key(CR.members);
+    /* (and never more than once a minute: no going round and round) */
+    let last = 0; try{ last = +sessionStorage.getItem('rdd_crfix') || 0; }catch(x){}
+    if(!same && Date.now() - last > 60000 && document.body.dataset.view !== 'puzzle'){ try{ sessionStorage.setItem('rdd_crfix', String(Date.now())); }catch(x){} goClubRace(c, mem); } }catch(e){} });
 /* GOING INTO A CLUB'S RACE: the club and its players (with their scores so far) are saved for this tab, and the game
    reopens in that race. Today's puzzle comes up if you haven't played it */
 function joinDayOf(m, start){ const j = m.joined && (m.joined.toMillis ? m.joined.toMillis() : m.joined.seconds ? m.joined.seconds * 1000 : +m.joined); if(!j || !start) return 1;
   const [y, mo, d] = start.split('-').map(Number), t = new Date(j), a = Date.UTC(y, mo - 1, d), b = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()); return Math.max(1, Math.floor((b - a) / 864e5) + 1); }
-function goClubRace(c, mem){ const by = {}, me = myUid(); mem.forEach(m => { by[m.uid] = m; });
-  const ids = (c.members || []).slice().sort((a, b) => (b === me) - (a === me));
-  const cr = { id: c.id, name: c.name, race: c.race, days: c.days, start: c.start, me,
-    members: ids.map(u => { const m = by[u] || {}; return { uid: u, player: m.player || '', horse: m.horse || '', col: m.col || null, gates: m.gates || null, scores: m.scores || {}, joinDay: joinDayOf(m, c.days === 'month' && isoDay(new Date()).slice(0, 7) !== (c.start || '').slice(0, 7) && isoDay(new Date()) > (c.start || '') ? isoDay(new Date()).slice(0, 7) + '-01' : c.start) }; }) };
+function crMembers(c, mem){ const by = {}, me = myUid(); mem.forEach(m => { by[m.uid] = m; });
+  return (c.members || []).slice().sort((a, b) => (b === me) - (a === me)).map(u => { const m = by[u] || {}; return { uid: u, player: m.player || '', horse: m.horse || '', col: m.col || null, gates: m.gates || null, scores: m.scores || {}, joinDay: joinDayOf(m, c.days === 'month' && isoDay(new Date()).slice(0, 7) !== (c.start || '').slice(0, 7) && isoDay(new Date()) > (c.start || '') ? isoDay(new Date()).slice(0, 7) + '-01' : c.start) }; }); }
+function goClubRace(c, mem){ const cr = { id: c.id, name: c.name, race: c.race, days: c.days, start: c.start, me: myUid(), members: crMembers(c, mem) };
   try{ sessionStorage.setItem('rdd_clubrace', JSON.stringify(cr)); sessionStorage.setItem('rdd_nosplash', '1'); }catch(e){}
   NET.unwatch && NET.unwatch(); location.hash = 'clubrace'; location.reload(); }
 async function enterClubRace(id){ try{ const c = await NET.getClub(id), mem = await NET.getMembers(id); if(c) goClubRace(c, mem); }catch(e){ alert('Couldn’t open the club’s race: ' + (e.code || e.message)); } }
 if(NPLAYERS < 15) setTimeout(() => autoView(Math.max(1, TODAY - 1)), 0);
 /* (in a club's race: the way back to its club page) */
-{ const tc = document.getElementById('toClub'); if(CR){ tc.hidden = false; tc.onclick = () => { if(NET.state === 'in') openClub(CR.id); else { showView('races'); drawRaces(); } }; } }
+{ const tc = document.getElementById('toClub'); if(CR && document.body.classList.contains('ph')) document.getElementById('fullBtn').after(tc);   /* (the phone: right after Start, on the same row) */
+  if(CR){ tc.hidden = false; tc.onclick = () => { if(NET.state === 'in') openClub(CR.id); else { showView('races'); drawRaces(); } }; } }
 document.getElementById('clToRace').onclick = () => { if(CLUB) enterClubRace(CLUB.id); };
 document.getElementById('clEdit').onclick = () => openClubForm(true);
 document.getElementById('clPlayers').addEventListener('click', async e => { const b = e.target.closest('[data-rm]'); if(!b) return; const u = b.dataset.rm, m = CMEM.find(x => x.uid === u) || {};
@@ -5422,6 +5445,7 @@ window.addEventListener('message', e => { if(e.source !== stFrame.contentWindow)
 { const sp = document.getElementById('splash'); let skip = /open|join=|days=|horses=|even=/.test(location.hash);
   try{ if(sessionStorage.getItem('rdd_nosplash')){ skip = true; sessionStorage.removeItem('rdd_nosplash'); } }catch(e){}
   /* (a club's race: straight to today's puzzle if it's still to play, or else to the track) */
+  if(SPLAY){ const g3 = () => { if(!window.__rddReady) return setTimeout(g3, 100); startPuzzle(RACES[0]); }; setTimeout(g3, 300); }
   if(CR){ const g2 = () => { if(!window.__rddReady) return setTimeout(g2, 100); const r = RACES[0]; if(r.play) startPuzzle(r); else if(!r.starts) openRace(Math.min(DAYS, r.done ? DAYS : r.today - 1)); else { showView('races'); drawRaces(); } }; setTimeout(g2, 300); }
   if(sp){ if(skip) sp.remove();
     else { const t0 = Date.now(), go = () => { if(!window.__rddReady || Date.now() - t0 < 5000) return setTimeout(go, 100);
